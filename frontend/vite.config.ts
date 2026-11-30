@@ -5,10 +5,15 @@ import path from 'path';
 const hotReload = process.env.HOT_RELOAD !== 'false';
 
 function getAppVersion(): string {
+  // Vite embeds this UTC build timestamp in the bundle, keeping it stable on reload.
   const buildDate = new Date();
-  const day = String(buildDate.getUTCDate()).padStart(2, '0');
+  const year = String(buildDate.getUTCFullYear() % 100).padStart(2, '0');
   const month = String(buildDate.getUTCMonth() + 1).padStart(2, '0');
-  return `${day}${month}${buildDate.getUTCFullYear()}`;
+  const day = String(buildDate.getUTCDate()).padStart(2, '0');
+  const hour = String(buildDate.getUTCHours()).padStart(2, '0');
+  const minute = String(buildDate.getUTCMinutes()).padStart(2, '0');
+  const second = String(buildDate.getUTCSeconds()).padStart(2, '0');
+  return `${year}${month}${day}${hour}${minute}${second}`;
 }
 
 export default defineConfig({
