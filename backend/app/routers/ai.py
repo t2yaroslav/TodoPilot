@@ -308,10 +308,18 @@ async def brain_dump(
             if content.startswith("```") and content.endswith("```"):
                 content = content.partition("\n")[2].rsplit("```", 1)[0].strip()
             parsed = json.loads(content)
-            items = [BrainDumpItem(**item).model_dump() for item in parsed.get("items", [])]
+            if not isinstance(parsed, dict) or not isinstance(parsed.get("items"), list):
+                raise ValueError("Missing extraction items")
+            items = [BrainDumpItem(**item).model_dump() for item in parsed["items"]]
+            if any(item["type"] not in {"task", "project", "goal"} or not item["title"].strip() for item in items):
+                raise ValueError("Invalid extraction item")
             reply = parsed.get("reply", "Готово!")
-        except (ValueError, TypeError, AttributeError):
-            return {"reply": "Не удалось распознать структуру. Попробуйте переформулировать.", "items": []}
+            if not isinstance(reply, str):
+                raise ValueError("Invalid extraction reply")
+        except (ValueError, TypeError, AttributeError) as exc:
+            raise ValueError(
+                "AI вернул некорректный ответ. Повторите извлечение; исходный текст сохранён."
+            ) from exc
         return {"reply": reply, "items": items}
 
     task_id = await task_queue.submit(_run())

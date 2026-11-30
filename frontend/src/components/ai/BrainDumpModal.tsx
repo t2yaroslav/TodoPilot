@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Modal, Stack, Text, Paper, Textarea, Button, Group, Badge, Loader, Checkbox, ScrollArea, ActionIcon } from '@mantine/core';
+import { Modal, Stack, Text, Paper, Textarea, Button, Group, Badge, Checkbox, ScrollArea, ActionIcon } from '@mantine/core';
 import { IconBrain, IconTrash } from '@tabler/icons-react';
 import { aiBrainDump, aiBrainDumpSave, submitAndPoll } from '@/api/client';
 import { useTaskStore } from '@/stores/taskStore';
@@ -47,22 +47,28 @@ export function BrainDumpModal({ opened, onClose }: Props) {
   const [saving, setSaving] = useState(false);
   const [items, setItems] = useState<BrainDumpItem[]>([]);
   const [aiReply, setAiReply] = useState('');
+  const [error, setError] = useState('');
   const [savedResult, setSavedResult] = useState<{ tasks: number; projects: number; goals: number } | null>(null);
 
   const { refreshAllCounts, fetchProjects, fetchGoals } = useTaskStore();
 
   const handleExtract = async () => {
     if (!text.trim()) return;
+    setError('');
     setLoading(true);
     try {
       const result = await submitAndPoll<{ reply: string; items: Omit<BrainDumpItem, 'selected'>[] }>(
         () => aiBrainDump(text.trim()),
       );
+      if (result.items.length === 0) {
+        setError('Задачи не найдены. Уточните текст и повторите извлечение.');
+        return;
+      }
       setItems(result.items.map((item) => ({ ...item, selected: true })));
       setAiReply(result.reply);
       setStep('preview');
     } catch {
-      setAiReply('Ошибка при обработке текста. Попробуйте ещё раз.');
+      setError('Не удалось извлечь задачи. Повторите попытку. Если ошибка повторится, проверьте настройки AI в настройках профиля. Исходный текст сохранён.');
     } finally {
       setLoading(false);
     }
@@ -71,6 +77,7 @@ export function BrainDumpModal({ opened, onClose }: Props) {
   const handleSave = async () => {
     const selected = items.filter((i) => i.selected);
     if (selected.length === 0) return;
+    setError('');
     setSaving(true);
     try {
       const selectedIndices = items.flatMap((item, index) => item.selected ? [index] : []);
@@ -86,7 +93,7 @@ export function BrainDumpModal({ opened, onClose }: Props) {
       fetchProjects();
       fetchGoals();
     } catch {
-      setAiReply('Ошибка при сохранении. Попробуйте ещё раз.');
+      setError('Ошибка при сохранении. Попробуйте ещё раз.');
     } finally {
       setSaving(false);
     }
@@ -109,6 +116,7 @@ export function BrainDumpModal({ opened, onClose }: Props) {
     setText('');
     setItems([]);
     setAiReply('');
+    setError('');
     setSavedResult(null);
     onClose();
   };
@@ -126,6 +134,7 @@ export function BrainDumpModal({ opened, onClose }: Props) {
       size="lg"
     >
       <Stack>
+        {error && <Text size="sm" c="red" role="alert">{error}</Text>}
         {step === 'input' && (
           <>
             <Text size="sm" c="dimmed">
