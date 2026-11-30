@@ -77,7 +77,7 @@ const STEPS = [
     description: '',
     dataKey: 'improvements' as const,
     hasAI: true,
-    aiHint: 'AI Анализ: предложит изменения в подходе к работе',
+    aiHint: 'AI Анализ: предложит краткие решения конкретных трудностей на неделю',
     placeholder: 'Что изменить...',
     icon: IconBulb,
     iconColor: 'blue',
