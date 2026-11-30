@@ -247,6 +247,7 @@ class BrainDumpRequest(BaseModel):
 
 
 class BrainDumpItem(BaseModel):
+    parent_index: int | None = None
     type: str  # "task", "project", "goal"
     title: str
     priority: int = 0
