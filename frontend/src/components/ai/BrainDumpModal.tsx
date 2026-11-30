@@ -16,6 +16,7 @@ interface BrainDumpItem {
   due_date: string | null;
   project: string | null;
   goal: string | null;
+  parent_index: number | null;
   selected: boolean;
 }
 
@@ -72,7 +73,12 @@ export function BrainDumpModal({ opened, onClose }: Props) {
     if (selected.length === 0) return;
     setSaving(true);
     try {
-      const toSave = selected.map(({ selected: _, ...rest }) => rest);
+      const selectedIndices = items.flatMap((item, index) => item.selected ? [index] : []);
+      const toSave = selectedIndices.map((index) => {
+        const { selected: _, ...rest } = items[index];
+        const parent = rest.parent_index == null ? -1 : selectedIndices.indexOf(rest.parent_index);
+        return { ...rest, parent_index: parent < 0 ? null : parent };
+      });
       const { data } = await aiBrainDumpSave(toSave);
       setSavedResult(data.created);
       setStep('done');
@@ -91,7 +97,11 @@ export function BrainDumpModal({ opened, onClose }: Props) {
   };
 
   const removeItem = (index: number) => {
-    setItems((prev) => prev.filter((_, i) => i !== index));
+    setItems((prev) => prev.filter((_, i) => i !== index).map((item) => ({
+      ...item,
+      parent_index: item.parent_index == null || item.parent_index === index
+        ? null : item.parent_index > index ? item.parent_index - 1 : item.parent_index,
+    })));
   };
 
   const handleClose = () => {
@@ -165,6 +175,9 @@ export function BrainDumpModal({ opened, onClose }: Props) {
                             )}
                           </Group>
                           <Text size="sm" fw={500} mt={2}>{item.title}</Text>
+                          {item.parent_index != null && items[item.parent_index] && (
+                            <Text size="xs" c="dimmed">Родительская задача: {items[item.parent_index].title}</Text>
+                          )}
                           {(item.project || item.goal) && (
                             <Text size="xs" c="dimmed">
                               {item.project && `Проект: ${item.project}`}

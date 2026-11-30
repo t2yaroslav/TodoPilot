@@ -17,6 +17,7 @@ from ..schemas import (
     BrainDumpSaveRequest,
     TaskAction,
 )
+from ..services.brain_dump import parse_outline
 from ..services import ai_service
 from ..services.ai_service import AI_PROVIDERS
 from ..services import task_queue
@@ -298,12 +299,18 @@ async def brain_dump(
     await db.commit()
 
     async def _run():
+        outline = parse_outline(body.text)
+        if outline is not None:
+            return {"reply": f"Извлечено задач: {len(outline)}", "items": [BrainDumpItem(**item).model_dump() for item in outline]}
         raw = await ai_service.brain_dump_extract(body.text, user_profile=user.profile_text, user_settings=user.settings)
         try:
-            parsed = json.loads(raw)
+            content = raw.strip()
+            if content.startswith("```") and content.endswith("```"):
+                content = content.partition("\n")[2].rsplit("```", 1)[0].strip()
+            parsed = json.loads(content)
             items = [BrainDumpItem(**item).model_dump() for item in parsed.get("items", [])]
             reply = parsed.get("reply", "Готово!")
-        except (json.JSONDecodeError, Exception):
+        except (ValueError, TypeError, AttributeError):
             return {"reply": "Не удалось распознать структуру. Попробуйте переформулировать.", "items": []}
         return {"reply": reply, "items": items}
 
@@ -349,8 +356,17 @@ async def brain_dump_save(
         if g.title.lower() not in goal_map:
             goal_map[g.title.lower()] = str(g.id)
 
+    # Parents must precede children; validate before creating any tasks.
+    for index, item in enumerate(body.items):
+        if item.parent_index is not None and (
+            item.type != "task" or not 0 <= item.parent_index < index
+            or body.items[item.parent_index].type != "task"
+        ):
+            raise HTTPException(status_code=422, detail="Invalid task parent")
+
     # Second pass: create tasks with links
-    for item in body.items:
+    task_map: dict[int, Task] = {}
+    for index, item in enumerate(body.items):
         if item.type == "task":
             # Get next position
             pos_result = await db.execute(
@@ -376,8 +392,12 @@ async def brain_dump_save(
             if item.goal and item.goal.lower() in goal_map:
                 task_data["goal_id"] = goal_map[item.goal.lower()]
 
+            if item.parent_index is not None:
+                task_data["parent_task_id"] = task_map[item.parent_index].id
             task = Task(**task_data)
             db.add(task)
+            await db.flush()
+            task_map[index] = task
             created["tasks"] += 1
 
     await db.commit()

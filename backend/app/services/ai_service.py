@@ -77,6 +77,7 @@ async def chat(
     user_profile: str | None = None,
     tasks_context: str | None = None,
     user_settings: dict | None = None,
+    max_tokens: int = 1024,
 ) -> str:
     system = SYSTEM_PROMPT
     if user_profile:
@@ -88,7 +89,7 @@ async def chat(
 
     kwargs = get_llm_kwargs(user_settings)
     kwargs["messages"] = full_messages
-    kwargs["max_tokens"] = 1024
+    kwargs["max_tokens"] = max_tokens
 
     response = await litellm.acompletion(**kwargs)
     content = response.choices[0].message.content or ""
@@ -482,7 +483,7 @@ async def brain_dump_extract(text: str, user_profile: str | None = None, user_se
             ),
         }
     ]
-    return await chat(messages, user_profile=user_profile, user_settings=user_settings)
+    return await chat(messages, user_profile=user_profile, user_settings=user_settings, max_tokens=4096)
 
 
 async def morning_plan(
