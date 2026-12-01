@@ -50,8 +50,6 @@ function ProjectNavItem({ project, active, taskCount, onNavigate }: {
   taskCount: number;
   onNavigate: () => void;
 }) {
-  const [hovered, setHovered] = useState(false);
-  const [menuOpened, setMenuOpened] = useState(false);
   const { editProject, removeProject, refreshAllCounts } = useTaskStore();
   const navigate = useNavigate();
 
@@ -70,62 +68,36 @@ function ProjectNavItem({ project, active, taskCount, onNavigate }: {
   };
 
   return (
-    <Box
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => { if (!menuOpened) setHovered(false); }}
-    >
+    <Box style={{ display: 'flex', alignItems: 'center' }}>
       <NavLink
         label={project.title}
         leftSection={<IconHash size={16} color={project.color} />}
         active={active}
-        onClick={() => onNavigate()}
+        onClick={onNavigate}
         variant="light"
-        rightSection={
-          <Box
-            style={{ display: 'flex', alignItems: 'center', minWidth: 24, justifyContent: 'center' }}
-          >
-            {hovered || menuOpened ? (
-              <Menu
-                opened={menuOpened}
-                onChange={(opened) => {
-                  setMenuOpened(opened);
-                  if (!opened) setHovered(false);
-                }}
-                shadow="md"
-                width={180}
-                position="bottom-end"
-              >
-                <Menu.Target>
-                  <ActionIcon
-                    size="xs"
-                    variant="subtle"
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    <IconDots size={14} />
-                  </ActionIcon>
-                </Menu.Target>
-                <Menu.Dropdown>
-                  <Menu.Item
-                    leftSection={<IconEdit size={14} />}
-                    onClick={(e) => { e.stopPropagation(); handleRename(); }}
-                  >
-                    Переименовать
-                  </Menu.Item>
-                  <Menu.Item
-                    color="red"
-                    leftSection={<IconTrash size={14} />}
-                    onClick={(e) => { e.stopPropagation(); handleDelete(); }}
-                  >
-                    Удалить
-                  </Menu.Item>
-                </Menu.Dropdown>
-              </Menu>
-            ) : (
-              taskCount > 0 && <Text size="xs" c="dimmed">{taskCount}</Text>
-            )}
-          </Box>
-        }
+        style={{ flex: 1, minWidth: 0 }}
+        rightSection={taskCount > 0 ? <Text size="xs" c="dimmed">{taskCount}</Text> : undefined}
       />
+      <Menu shadow="md" width={180} position="bottom-end">
+        <Menu.Target>
+          <ActionIcon
+            size="sm"
+            variant="subtle"
+            aria-label={`Меню проекта «${project.title}»`}
+            style={{ flexShrink: 0 }}
+          >
+            <IconDots size={14} />
+          </ActionIcon>
+        </Menu.Target>
+        <Menu.Dropdown>
+          <Menu.Item leftSection={<IconEdit size={14} />} onClick={handleRename}>
+            Переименовать
+          </Menu.Item>
+          <Menu.Item color="red" leftSection={<IconTrash size={14} />} onClick={handleDelete}>
+            Удалить
+          </Menu.Item>
+        </Menu.Dropdown>
+      </Menu>
     </Box>
   );
 }

@@ -23,8 +23,8 @@ export function CompletedPage() {
   };
 
   return (
-    <Stack>
-      <Group justify="space-between" align="center">
+    <>
+      <Group justify="space-between" align="center" mb="md">
         <Title order={3}>Выполнено</Title>
         <Button
           size="xs"
@@ -37,13 +37,15 @@ export function CompletedPage() {
         </Button>
       </Group>
 
-      <ProductivityChart />
+      <Stack>
+        <ProductivityChart />
 
-      <CompletedTaskList
-        filterParams={{ completed: true }}
-        sectionTitle="Выполнено"
-        sectionIcon={<IconCircleCheck size={18} />}
-      />
+        <CompletedTaskList
+          filterParams={{ completed: true }}
+          sectionTitle="Выполнено"
+          sectionIcon={<IconCircleCheck size={18} />}
+        />
+      </Stack>
 
       <Modal
         opened={modalOpen}
@@ -97,6 +99,6 @@ export function CompletedPage() {
           </Text>
         </Stack>
       </Modal>
-    </Stack>
+    </>
   );
 }
