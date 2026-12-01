@@ -78,6 +78,7 @@ async def chat(
     tasks_context: str | None = None,
     user_settings: dict | None = None,
     max_tokens: int = 1024,
+    require_complete: bool = False,
 ) -> str:
     system = SYSTEM_PROMPT
     if user_profile:
@@ -122,6 +123,9 @@ async def chat(
                 getattr(response, "__dict__", {}).keys(),
             )
 
+    if require_complete and (response.choices[0].finish_reason != "stop" or not content.strip()):
+        raise ValueError("Анализ не завершён: AI вернул неполный отчёт. Повторите анализ.")
+
     return content
 
 
@@ -142,7 +146,7 @@ async def analyze_productivity(
             ),
         }
     ]
-    return await chat(messages, user_profile=user_profile, user_settings=user_settings)
+    return await chat(messages, user_profile=user_profile, user_settings=user_settings, max_tokens=4096, require_complete=True)
 
 
 async def weekly_retrospective(
@@ -459,7 +463,7 @@ async def coaching_analysis(stats: dict, user_profile: str | None = None, user_s
             ),
         }
     ]
-    return await chat(messages, user_profile=user_profile, user_settings=user_settings)
+    return await chat(messages, user_profile=user_profile, user_settings=user_settings, max_tokens=4096, require_complete=True)
 
 
 async def brain_dump_extract(text: str, user_profile: str | None = None, user_settings: dict | None = None) -> str:
