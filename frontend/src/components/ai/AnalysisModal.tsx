@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Modal, Stack, Text, Paper, ScrollArea, Loader, Group, Button, SimpleGrid, RingProgress, ThemeIcon } from '@mantine/core';
+import { Modal, Stack, Text, Paper, ScrollArea, Loader, Group, Button, SimpleGrid, RingProgress, ThemeIcon, Alert } from '@mantine/core';
 import { IconChartBar, IconTarget, IconAlertTriangle, IconTrendingUp } from '@tabler/icons-react';
+import { ReportMarkdown } from './ReportMarkdown';
 import { aiAnalysis, submitAndPoll } from '@/api/client';
 
 interface Props {
@@ -27,12 +28,14 @@ interface Stats {
 }
 
 export function AnalysisModal({ opened, onClose }: Props) {
+  const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [analysis, setAnalysis] = useState<string | null>(null);
   const [stats, setStats] = useState<Stats | null>(null);
 
   const runAnalysis = async () => {
     setLoading(true);
+    setError(null);
     setAnalysis(null);
     setStats(null);
     try {
@@ -40,7 +43,7 @@ export function AnalysisModal({ opened, onClose }: Props) {
       setAnalysis(result.analysis);
       setStats(result.stats);
     } catch {
-      setAnalysis('Ошибка при получении анализа. Проверьте настройки AI.');
+      setError('Анализ не завершён. AI мог остановить генерацию или запрос завершился с ошибкой. Повторите анализ и проверьте настройки AI.');
     } finally {
       setLoading(false);
     }
@@ -63,6 +66,7 @@ export function AnalysisModal({ opened, onClose }: Props) {
       size="lg"
     >
       <Stack>
+        {error && <Alert color="red" title="Не удалось получить полный отчёт">{error}</Alert>}
         {!analysis && !loading && (
           <Stack align="center" py="xl">
             <Text size="sm" c="dimmed" ta="center">
@@ -112,9 +116,9 @@ export function AnalysisModal({ opened, onClose }: Props) {
         )}
 
         {analysis && (
-          <ScrollArea h={350}>
+          <ScrollArea h={350} type="auto" style={{ minWidth: 0 }}>
             <Paper p="md" bg="var(--mantine-color-indigo-light)" radius="md">
-              <Text size="sm" style={{ whiteSpace: 'pre-wrap' }}>{analysis}</Text>
+              <ReportMarkdown content={analysis} />
             </Paper>
           </ScrollArea>
         )}
