@@ -215,14 +215,20 @@ export function DatePickerMenu({ value, onChange, recurrence, onRecurrenceChange
       position="bottom-start"
       withinPortal={withinPortal}
       closeOnItemClick={false}
-      middlewares={{ flip: true, shift: true, inline: false }}
+      middlewares={{
+        flip: { padding: 8 },
+        // Allow vertical shifting too when neither side can fit the picker.
+        shift: { padding: 8, crossAxis: true },
+        size: { padding: 8 },
+        inline: false,
+      }}
     >
       <Menu.Target>
         <Box style={{ cursor: 'pointer' }} onClick={(e) => { e.stopPropagation(); setOpened(!opened); }}>
           {children}
         </Box>
       </Menu.Target>
-      <Menu.Dropdown mah="calc(100vh - 16px)" style={{ overflowY: 'auto' }}>
+      <Menu.Dropdown style={{ overflow: 'auto', overscrollBehavior: 'contain' }}>
         {/* ── Quick date input ── */}
         <Box px="xs" pt="xs" pb={4}>
           <TextInput
