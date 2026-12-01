@@ -16,7 +16,7 @@ from .config import settings
 from .database import engine
 from .logging_config import setup_logging
 from .models import Base
-from .routers import ai, ai_tasks, auth, feedback, goals, logs, projects, stats, survey, tasks
+from .routers import ai, ai_tasks, auth, feedback, goals, logs, mcp, projects, stats, survey, tasks
 
 DEV_MODE = os.getenv("FASTAPI_ENV", "development") != "production"
 
@@ -188,6 +188,7 @@ app.include_router(ai_tasks.router, prefix="/api")
 app.include_router(survey.router, prefix="/api")
 app.include_router(feedback.router, prefix="/api")
 app.include_router(logs.router, prefix="/api")
+app.include_router(mcp.router, prefix="/api")
 
 
 @app.get("/api/health")

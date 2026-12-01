@@ -17,6 +17,7 @@ class Settings(BaseSettings):
     llm_debug: bool = False
     admin_email: str = ""  # email of admin user (gets is_admin=True on login)
     google_client_id: str = ""  # Google OAuth Client ID for sign-in
+    mcp_allowed_origins: str = "https://todo.teron.netcraze.pro"
     upload_dir: str = "uploads"
     ai_daily_limit: int = 50  # max AI requests per user per day (0 = unlimited)
     ai_daily_warn: int = 40   # show warning after this many requests
