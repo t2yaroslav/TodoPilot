@@ -7,6 +7,7 @@ import { useEditor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import Placeholder from '@tiptap/extension-placeholder';
 import { DescriptionRenderer } from './DescriptionRenderer';
+import { getTasks } from '@/api/client';
 import { Task, useTaskStore } from '@/stores/taskStore';
 import { DatePickerMenu } from './DatePickerMenu';
 import { toNoonUTC } from '@/lib/dates';
@@ -24,7 +25,34 @@ interface Props {
   sectionIcon?: React.ReactNode;
 }
 
-export function TaskEditModal({ task, onClose, filterParams, sectionTitle, sectionIcon }: Props) {
+export function TaskEditModal({ task: rootTask, onClose, filterParams, sectionTitle, sectionIcon }: Props) {
+  const [taskPath, setTaskPath] = useState<Task[]>([]);
+  const task = taskPath[taskPath.length - 1] ?? rootTask;
+  const [subtasks, setSubtasks] = useState<Task[]>([]);
+  const [subtasksLoading, setSubtasksLoading] = useState(false);
+  const [subtasksError, setSubtasksError] = useState(false);
+  const [subtasksRetry, setSubtasksRetry] = useState(0);
+
+  useEffect(() => {
+    setTaskPath([]);
+  }, [rootTask?.id]);
+
+  useEffect(() => {
+    let cancelled = false;
+    setSubtasks([]);
+    setSubtasksError(false);
+    if (!task) return;
+    setSubtasksLoading(true);
+    // Fetch independently: the shared task store holds the current page's top-level list.
+    getTasks({ parent_task_id: task.id }).then(({ data }) => {
+      if (!cancelled) setSubtasks(data);
+    }).catch(() => {
+      if (!cancelled) setSubtasksError(true);
+    }).finally(() => {
+      if (!cancelled) setSubtasksLoading(false);
+    });
+    return () => { cancelled = true; };
+  }, [task?.id, subtasksRetry]);
   const { editTask, fetchTasks, refreshAllCounts, projects, goals, fetchGoals } = useTaskStore();
   const [title, setTitle] = useState('');
   const [priority, setPriority] = useState('0');
@@ -191,6 +219,11 @@ export function TaskEditModal({ task, onClose, filterParams, sectionTitle, secti
         {/* Left: title + description */}
         <Grid.Col span={8}>
           <Stack gap="md">
+            {taskPath.length > 0 && (
+              <Button variant="subtle" size="xs" onClick={() => setTaskPath((path) => path.slice(0, -1))}>
+                Назад к родительской задаче
+              </Button>
+            )}
             <Textarea
               size="xs"
               placeholder="Название задачи"
@@ -278,6 +311,25 @@ export function TaskEditModal({ task, onClose, filterParams, sectionTitle, secti
                 </Group>
               </UnstyledButton>
             )}
+            <Stack gap="xs">
+              <Text size="sm" fw={500}>Подзадачи</Text>
+              {subtasksLoading ? <Text size="sm" c="dimmed">Загрузка подзадач…</Text> : subtasksError ? (
+                <>
+                  <Text size="sm" c="red">Не удалось загрузить подзадачи.</Text>
+                  <Button size="xs" variant="subtle" onClick={() => setSubtasksRetry((value) => value + 1)}>
+                    Повторить
+                  </Button>
+                </>
+              ) : subtasks.length === 0 ? <Text size="sm" c="dimmed">Нет подзадач</Text> : subtasks.map((child) => (
+                <UnstyledButton key={child.id} onClick={() => setTaskPath((path) => [...path, child])}>
+                  <Paper withBorder p="xs">
+                    <Text size="sm" td={child.completed ? 'line-through' : undefined}>
+                      {child.title}
+                    </Text>
+                  </Paper>
+                </UnstyledButton>
+              ))}
+            </Stack>
           </Stack>
         </Grid.Col>
 
