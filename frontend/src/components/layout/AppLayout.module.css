@@ -1,3 +1,14 @@
 .content > *:first-child {
   padding-left: 40px;
 }
+
+.version {
+  position: fixed;
+  right: max(12px, env(safe-area-inset-right));
+  bottom: max(8px, env(safe-area-inset-bottom));
+  z-index: 100;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--mantine-color-body);
+  pointer-events: none;
+}
