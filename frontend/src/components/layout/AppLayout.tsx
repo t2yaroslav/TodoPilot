@@ -286,9 +286,6 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
             </AppShell.Section>
 
             <AppShell.Section>
-              <Text size="7px" lh={1} c="dimmed" ta="right" mb={2}>
-                v{__APP_VERSION__}
-              </Text>
               <Divider mb="xs" />
               <NavLink
                 label="Обратная связь"
@@ -300,7 +297,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
             </AppShell.Section>
           </AppShell.Navbar>
 
-        <AppShell.Main>
+        <AppShell.Main style={{ paddingBottom: 40 }}>
           <Box pos="relative">
             <Burger
               opened={opened}
@@ -313,6 +310,10 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
           </Box>
         </AppShell.Main>
       </AppShell>
+
+      <Text size="10px" lh={1.4} c="dimmed" className={classes.version}>
+        v{__APP_VERSION__}
+      </Text>
 
       <QuickAddModal
         opened={quickAdd}
