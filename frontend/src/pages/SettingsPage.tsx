@@ -8,6 +8,8 @@ import { useMantineColorScheme } from '@mantine/core';
 import { useAuthStore } from '@/stores/authStore';
 import { getAIProviders, testAIConnection } from '@/api/client';
 
+import { MCPSettings } from '@/components/MCPSettings';
+
 interface ProviderInfo {
   label: string;
   models: string[];
@@ -271,6 +273,8 @@ export function SettingsPage() {
         />
         <Button onClick={handleSave}>Сохранить</Button>
       </Paper>
+
+      <MCPSettings />
 
       <Divider />
       <Button variant="subtle" color="red" onClick={logout}>Выйти из аккаунта</Button>

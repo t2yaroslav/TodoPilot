@@ -169,3 +169,7 @@ TodoPilot/
 │       └── lib/              # dates.ts, theme.ts
 └── docker-compose.yml        # Nginx config embedded inline (configs: block)
 ```
+
+## MCP integration
+
+Customer AI agents can manage tasks through authenticated MCP. See [setup and tool reference](MCP.md).
