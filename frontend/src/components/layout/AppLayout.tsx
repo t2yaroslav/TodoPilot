@@ -297,8 +297,8 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
             </AppShell.Section>
           </AppShell.Navbar>
 
-        <AppShell.Main style={{ paddingBottom: 40 }}>
-          <Box pos="relative">
+        <AppShell.Main className={classes.main}>
+          <Box pos="relative" className={classes.workspace}>
             <Burger
               opened={opened}
               onClick={() => setOpened(!opened)}

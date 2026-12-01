@@ -1,3 +1,19 @@
+/* Keep scrolling content above the fixed build label at every scroll position. */
+.main {
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: max(40px, calc(env(safe-area-inset-bottom) + 32px));
+}
+
+.workspace {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
 .content > *:first-child {
   padding-left: 40px;
 }
