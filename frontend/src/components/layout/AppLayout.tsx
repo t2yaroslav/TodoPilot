@@ -76,7 +76,7 @@ function ProjectNavItem({ project, active, taskCount, onNavigate }: {
         onClick={onNavigate}
         variant="light"
         className={classes.projectLink}
-        rightSection={<Text className={classes.projectCount} size="xs" c="dimmed">{taskCount > 0 ? taskCount : null}</Text>}
+        rightSection={<Text className={`${classes.sidebarCount} ${classes.projectCount}`} size="xs" c="dimmed">{taskCount > 0 ? taskCount : null}</Text>}
       />
       <Menu shadow="md" width={180} position="bottom-end">
         <Menu.Target>
@@ -211,7 +211,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
                     active={location.pathname === item.path}
                     onClick={() => handleNavigate(item.path)}
                     variant="light"
-                    rightSection={count > 0 ? <Text size="xs" c="dimmed">{count}</Text> : undefined}
+                    rightSection={count > 0 ? <Text className={classes.sidebarCount} size="xs" c="dimmed">{count}</Text> : undefined}
                   />
                 );
               })}
