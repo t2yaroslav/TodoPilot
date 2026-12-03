@@ -11,7 +11,7 @@ AI-powered task manager with productivity analytics. Combines Todoist-like minim
 | **AI** | LiteLLM (OpenAI / Claude / Deepseek / Ollama - switch via env var) |
 | **Database** | PostgreSQL 18 |
 | **Auth** | Passwordless email code + JWT |
-| **Deploy** | Docker Compose (nginx + frontend + backend + postgres) |
+| **Deploy** | Docker Compose (frontend with nginx and backend), external PostgreSQL |
 
 ## Features
 
@@ -26,81 +26,58 @@ AI-powered task manager with productivity analytics. Combines Todoist-like minim
 - Dark/light theme
 - Responsive design
 
-## Quick Start
+## Project documentation
 
-```bash
-# 1. Copy env file and configure
-cp .env.example .env
-# Edit .env: set JWT_SECRET, SMTP credentials, LLM_API_KEY
-
-# 2. Run all services
-docker compose up -d
-
-# 3. Apply database migrations
-docker compose exec backend alembic upgrade head
-
-# 4. Open http://localhost
-```
+- [Architecture and code map](docs/architecture.md)
+- [Logging and troubleshooting](docs/logging.md)
+- [Development, release and acceptance workflow](docs/project-workflow.md)
+- [Product marketing brief](docs/marketing.md)
 
 ## Local Development
 
-### Option A - Postgres in Docker, backend + frontend on host
+Copy `.env.example` to `.env` and set `DATABASE_URL` to a PostgreSQL database reachable from the backend. Set `JWT_SECRET`, SMTP credentials for email delivery and the credentials for your model provider. The Compose files do not start a database or create the external Docker network named `proxy`.
+
+### Docker Compose with hot reload
 
 ```bash
-# Start only Postgres
-docker compose up postgres -d
+docker compose -f docker-compose.yml -f docker-compose.dev.yml up
+docker compose -f docker-compose.yml -f docker-compose.dev.yml exec backend alembic upgrade head
+```
 
-# Backend (terminal 1)
+Open [the Vite app](http://localhost:3000). Vite proxies `/api` to the backend container. The backend is also available on port 8000 for local checks. With Docker, `DATABASE_URL` needs a database host reachable from inside the backend container.
+
+### Backend and frontend on the host
+
+Start with PostgreSQL running. Run these commands in separate terminals:
+
+```bash
 cd backend
 pip install -r requirements.txt
-alembic upgrade head
-uvicorn app.main:app --reload
+uvicorn app.main:app --reload --env-file ../.env
+```
 
-# Frontend (terminal 2)
+```bash
 cd frontend
 npm install
 npm run dev
 ```
 
-> `.env` uses `DATABASE_URL` with `localhost` - works as-is for host access.
-
-### Option B - Everything in Docker with hot reload
+For host-side Alembic commands, export the intended `DATABASE_URL` before running them from `backend/`. To create a migration after changing the models:
 
 ```bash
-docker compose -f docker-compose.yml -f docker-compose.dev.yml up
+alembic revision --autogenerate -m "description"
 ```
 
-Backend and frontend source code is mounted as volumes, so file changes apply automatically.
+### Rebuild the containers
 
-> Docker Compose overrides `DATABASE_URL` to use `postgres` (service name) instead of `localhost`.
-
-#### Force-rebuild frontend/backend (without losing DB data)
-
-When you change `package.json`, `requirements.txt`, `Dockerfile`, or need a clean rebuild:
+Rebuild the Compose images after changing their dependencies or Dockerfiles:
 
 ```bash
-# Rebuild and restart only frontend
-docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build frontend
-
-# Rebuild and restart only backend
 docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build backend
-
-# Rebuild both (DB data is preserved - pgdata volume is not affected)
-docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build backend frontend
-
-# Full rebuild from scratch (still preserves DB - only removes container images)
-docker compose -f docker-compose.yml -f docker-compose.dev.yml build --no-cache backend frontend
-docker compose -f docker-compose.yml -f docker-compose.dev.yml up
+docker compose up -d --build
 ```
 
-> DB data is stored in the `pgdata` Docker volume and is **never** deleted by `--build` or `--no-cache`.
-> To actually reset the DB: `docker compose down -v` (removes volumes).
-
-#### Apply new migrations after backend rebuild
-
-```bash
-docker compose exec backend alembic upgrade head
-```
+The first command rebuilds the development backend. The second rebuilds and starts the base runtime, which serves the frontend through nginx and uses the deployment proxy to expose it. The database is external, so rebuilding the application images does not recreate its data.
 
 ## AI Provider Switching
 
@@ -117,7 +94,7 @@ Set `LLM_MODEL` in `.env`:
 
 See [`.env.example`](.env.example) for all variables:
 
-- **Database**: `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `DATABASE_URL`
+- **Database**: `DATABASE_URL`
 - **JWT**: `JWT_SECRET`, `JWT_ALGORITHM`, `JWT_EXPIRE_MINUTES`
 - **SMTP**: `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`
 - **AI**: `LLM_MODEL`, `LLM_API_KEY`, `LLM_API_BASE`
@@ -133,42 +110,6 @@ See [`.env.example`](.env.example) for all variables:
 | `/goals` | CRUD |
 | `/stats` | `GET /productivity?days=N` |
 | `/ai` | `POST /chat`, `GET /productivity-analysis`, `GET /retrospective`, `POST /onboarding` |
-
-## Project Structure
-
-```
-TodoPilot/
-├── docker-compose.yml        # Production services
-├── docker-compose.dev.yml    # Dev overrides (hot reload, volume mounts)
-├── .env.example              # Environment variables template
-├── backend/
-│   ├── Dockerfile
-│   ├── requirements.txt
-│   ├── alembic.ini
-│   └── app/
-│       ├── main.py           # FastAPI entry + CORS + error handlers
-│       ├── config.py         # Pydantic Settings
-│       ├── database.py       # Async SQLAlchemy engine/session
-│       ├── models.py         # ORM models (User, Task, Project, Goal, AuthCode)
-│       ├── schemas.py        # Pydantic request/response schemas
-│       ├── routers/          # auth, tasks, projects, goals, stats, ai
-│       ├── services/
-│       │   └── ai_service.py # LiteLLM multi-provider wrapper
-│       └── migrations/       # Alembic migrations
-├── frontend/
-│   ├── Dockerfile
-│   ├── package.json
-│   ├── vite.config.ts
-│   └── src/
-│       ├── main.tsx          # React entry + Mantine providers
-│       ├── App.tsx           # Router + protected routes
-│       ├── api/client.ts     # Axios client + auth interceptor
-│       ├── stores/           # Zustand (authStore, taskStore)
-│       ├── pages/            # Login, Today, Inbox, Upcoming, Completed, Project, Settings
-│       ├── components/       # layout/, tasks/, ai/, stats/, auth/
-│       └── lib/              # dates.ts, theme.ts
-└── docker-compose.yml        # Nginx config embedded inline (configs: block)
-```
 
 ## MCP integration
 
