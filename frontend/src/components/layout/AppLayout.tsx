@@ -68,7 +68,7 @@ function ProjectNavItem({ project, active, taskCount, onNavigate }: {
   };
 
   return (
-    <Box style={{ display: 'flex', alignItems: 'center' }}>
+    <Box className={classes.projectRow} style={{ display: 'flex', alignItems: 'center' }}>
       <NavLink
         label={project.title}
         leftSection={<IconHash size={16} color={project.color} />}
@@ -83,6 +83,7 @@ function ProjectNavItem({ project, active, taskCount, onNavigate }: {
           <ActionIcon
             size="sm"
             variant="subtle"
+            className={classes.projectAction}
             aria-label={`Меню проекта «${project.title}»`}
             style={{ flexShrink: 0 }}
           >
