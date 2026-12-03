@@ -29,3 +29,17 @@
   background: var(--mantine-color-body);
   pointer-events: none;
 }
+
+@media (hover: hover) and (pointer: fine) {
+  .projectAction {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .projectRow:hover .projectAction,
+  .projectRow:focus-within .projectAction,
+  .projectAction[aria-expanded='true'] {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
