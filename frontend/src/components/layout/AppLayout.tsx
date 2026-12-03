@@ -68,15 +68,15 @@ function ProjectNavItem({ project, active, taskCount, onNavigate }: {
   };
 
   return (
-    <Box className={classes.projectRow} style={{ display: 'flex', alignItems: 'center' }}>
+    <Box className={classes.projectRow}>
       <NavLink
         label={project.title}
         leftSection={<IconHash size={16} color={project.color} />}
         active={active}
         onClick={onNavigate}
         variant="light"
-        style={{ flex: 1, minWidth: 0 }}
-        rightSection={taskCount > 0 ? <Text size="xs" c="dimmed">{taskCount}</Text> : undefined}
+        className={classes.projectLink}
+        rightSection={<Text className={classes.projectCount} size="xs" c="dimmed">{taskCount > 0 ? taskCount : null}</Text>}
       />
       <Menu shadow="md" width={180} position="bottom-end">
         <Menu.Target>
@@ -85,7 +85,6 @@ function ProjectNavItem({ project, active, taskCount, onNavigate }: {
             variant="subtle"
             className={classes.projectAction}
             aria-label={`Меню проекта «${project.title}»`}
-            style={{ flexShrink: 0 }}
           >
             <IconDots size={14} />
           </ActionIcon>
