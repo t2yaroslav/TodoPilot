@@ -30,7 +30,38 @@
   pointer-events: none;
 }
 
+/* The link fills the row; its trailing count shares space with the menu. */
+.projectRow {
+  position: relative;
+}
+
+.projectLink {
+  width: 100%;
+  min-width: 0;
+}
+
+.projectCount {
+  min-width: 28px;
+  text-align: center;
+  visibility: hidden;
+}
+
+.projectAction {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.projectRow:has(.projectAction:hover) .projectLink:not([data-active]) {
+  background-color: var(--mantine-color-default-hover);
+}
+
 @media (hover: hover) and (pointer: fine) {
+  .projectCount {
+    visibility: visible;
+  }
+
   .projectAction {
     opacity: 0;
     pointer-events: none;
@@ -41,5 +72,11 @@
   .projectAction[aria-expanded='true'] {
     opacity: 1;
     pointer-events: auto;
+  }
+
+  .projectRow:hover .projectCount,
+  .projectRow:focus-within .projectCount,
+  .projectRow:has(.projectAction[aria-expanded='true']) .projectCount {
+    visibility: hidden;
   }
 }
