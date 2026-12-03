@@ -40,9 +40,13 @@
   min-width: 0;
 }
 
-.projectCount {
+/* Both navigation groups reserve the same trailing space for task counts. */
+.sidebarCount {
   min-width: 28px;
   text-align: center;
+}
+
+.projectCount {
   visibility: hidden;
 }
 
