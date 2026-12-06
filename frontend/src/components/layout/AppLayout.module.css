@@ -84,3 +84,15 @@
     visibility: hidden;
   }
 }
+
+.mobileNavigation {
+  height: calc(100dvh - 60px);
+  display: flex;
+  flex-direction: column;
+}
+
+/* No swipe navigation: prevent horizontal overscroll history gestures where supported. */
+:global(html),
+:global(body) {
+  overscroll-behavior-x: none;
+}
