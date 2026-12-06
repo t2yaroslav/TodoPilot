@@ -53,6 +53,7 @@ function ChartCard({ title, children }: { title: string; children: React.ReactNo
     <Paper
       p="md"
       radius="md"
+      miw={0}
       style={{
         backgroundColor: 'rgba(255,255,255,0.04)',
         border: '1px solid rgba(255,255,255,0.08)',
@@ -234,7 +235,7 @@ export function DashboardPage() {
       </Group>
 
       <Stack gap="md">
-        <SimpleGrid cols={2} spacing="md">
+        <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md">
 
           {/* Chart 1: Stacked Area — completed tasks by project per day */}
           <ChartCard title="Выполненные задачи по проектам (30 дней)">
