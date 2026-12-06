@@ -190,6 +190,7 @@ export function DashboardPage() {
   const hasInbox = projectPerDay.some((d) => (d['inbox'] as number) > 0);
   const hasArchived = projectPerDay.some((d) => (d['archived'] as number) > 0);
 
+  const weeklyTotal = data.weekly_by_project.reduce((sum, project) => sum + project.count, 0);
   const axisStyle = { fill: '#94a3b8', fontSize: 11 };
   const gridStyle = { stroke: 'rgba(255,255,255,0.06)' };
   const tooltipStyle = {
@@ -262,7 +263,7 @@ export function DashboardPage() {
                   )}
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" {...gridStyle} />
-                <XAxis dataKey="date" tick={axisStyle} tickFormatter={fmtDate} interval={Math.floor(projectPerDay.length / 6)} />
+                <XAxis dataKey="date" tick={axisStyle} tickFormatter={fmtDate} interval="preserveStartEnd" minTickGap={16} />
                 <YAxis allowDecimals={false} tick={axisStyle} />
                 <Tooltip {...tooltipStyle} labelFormatter={fmtDate} />
                 <Legend wrapperStyle={{ fontSize: 11, color: '#94a3b8' }} />
@@ -312,7 +313,7 @@ export function DashboardPage() {
             <ResponsiveContainer width="100%" height={200}>
               <BarChart data={priorityPerDay} margin={{ top: 5, right: 10, left: -20, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" {...gridStyle} />
-                <XAxis dataKey="date" tick={axisStyle} tickFormatter={fmtDate} interval={Math.floor(priorityPerDay.length / 6)} />
+                <XAxis dataKey="date" tick={axisStyle} tickFormatter={fmtDate} interval="preserveStartEnd" minTickGap={16} />
                 <YAxis allowDecimals={false} tick={axisStyle} />
                 <Tooltip {...tooltipStyle} labelFormatter={fmtDate} />
                 <Legend wrapperStyle={{ fontSize: 11, color: '#94a3b8' }} />
@@ -337,30 +338,45 @@ export function DashboardPage() {
                 <Text c="dimmed" size="sm">Нет данных за неделю</Text>
               </Center>
             ) : (
-              <ResponsiveContainer width="100%" height={250}>
-                <PieChart>
-                  <Pie
-                    data={data.weekly_by_project}
-                    cx="50%"
-                    cy="50%"
-                    innerRadius={45}
-                    outerRadius={70}
-                    dataKey="count"
-                    nameKey="title"
-                    paddingAngle={2}
-                    label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
-                    labelLine={{ stroke: '#475569', strokeWidth: 1 }}
-                  >
-                    {data.weekly_by_project.map((entry, idx) => (
-                      <Cell key={idx} fill={entry.color} />
-                    ))}
-                  </Pie>
-                  <Tooltip
-                    {...tooltipStyle}
-                    formatter={(value: number, name: string) => [value, name]}
-                  />
-                </PieChart>
-              </ResponsiveContainer>
+              <Stack gap="xs">
+                <ResponsiveContainer width="100%" height={180}>
+                  <PieChart>
+                    <Pie
+                      data={data.weekly_by_project}
+                      cx="50%"
+                      cy="50%"
+                      innerRadius={45}
+                      outerRadius={70}
+                      dataKey="count"
+                      nameKey="title"
+                      paddingAngle={2}
+                      label={false}
+                      labelLine={false}
+                    >
+                      {data.weekly_by_project.map((entry, idx) => (
+                        <Cell key={idx} fill={entry.color} />
+                      ))}
+                    </Pie>
+                    <Tooltip
+                      {...tooltipStyle}
+                      formatter={(value: number, name: string) => [value, name]}
+                    />
+                  </PieChart>
+                </ResponsiveContainer>
+                <Stack gap={4}>
+                  {data.weekly_by_project.map((entry) => {
+                    const percent = weeklyTotal > 0 ? Math.round(entry.count / weeklyTotal * 100) : 0;
+                    return (
+                      <Group key={entry.id} gap="xs" wrap="nowrap" align="flex-start">
+                        <Box w={10} h={10} mt={4} style={{ backgroundColor: entry.color, borderRadius: 2, flexShrink: 0 }} />
+                        <Text size="xs" c="#94a3b8" style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
+                          {entry.title} {percent}%
+                        </Text>
+                      </Group>
+                    );
+                  })}
+                </Stack>
+              </Stack>
             )}
           </ChartCard>
 
@@ -406,7 +422,7 @@ export function DashboardPage() {
                 </linearGradient>
               </defs>
               <CartesianGrid strokeDasharray="3 3" {...gridStyle} />
-              <XAxis dataKey="date" tick={axisStyle} interval={Math.floor(trendData.length / 8)} />
+              <XAxis dataKey="date" tick={axisStyle} interval="preserveStartEnd" minTickGap={16} />
               <YAxis allowDecimals={false} tick={axisStyle} />
               <Tooltip {...tooltipStyle} />
               <Legend wrapperStyle={{ fontSize: 11, color: '#94a3b8' }} />
