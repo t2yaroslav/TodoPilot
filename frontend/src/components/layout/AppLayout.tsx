@@ -14,6 +14,7 @@ import {
   Collapse,
   Box,
   Burger,
+  Drawer,
   useMantineColorScheme,
 } from '@mantine/core';
 import { useMediaQuery } from '@mantine/hooks';
@@ -116,7 +117,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   const { projects, projectTaskCounts, navCounts, fetchProjects, refreshAllCounts } = useTaskStore();
   const openFeedback = useFeedbackStore((s) => s.openModal);
   const { colorScheme, toggleColorScheme } = useMantineColorScheme();
-  const isMobile = useMediaQuery('(max-width: 768px)');
+  const isMobile = useMediaQuery('(max-width: 47.99em)');
   const [opened, setOpened] = useState(true);
   const [projectsOpen, setProjectsOpen] = useState(true);
   const [quickAdd, setQuickAdd] = useState(false);
@@ -137,20 +138,8 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
     if (isMobile) setOpened(false);
   };
 
-  return (
+  const navigation = (
     <>
-      <AppShell
-        navbar={{
-          width: 280,
-          breakpoint: 'sm',
-          collapsed: { mobile: !opened, desktop: !opened },
-        }}
-        padding="md"
-        styles={{
-          main: { backgroundColor: colorScheme === 'dark' ? 'var(--mantine-color-dark-8)' : 'var(--mantine-color-gray-0)' },
-        }}
-      >
-          <AppShell.Navbar p="xs" style={{ borderRight: '1px solid var(--mantine-color-default-border)' }}>
             <AppShell.Section>
               <Group justify="space-between" mb="xs">
                 <Menu shadow="md" width={200}>
@@ -204,70 +193,100 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
               {NAV_ITEMS.map((item) => {
                 const count = item.countKey ? navCounts[item.countKey] : 0;
                 return (
-                  <NavLink
-                    key={item.path}
-                    label={item.label}
-                    leftSection={<item.icon size={18} />}
-                    active={location.pathname === item.path}
-                    onClick={() => handleNavigate(item.path)}
-                    variant="light"
-                    rightSection={count > 0 ? <Text className={classes.sidebarCount} size="xs" c="dimmed">{count}</Text> : undefined}
-                  />
-                );
-              })}
+                        <NavLink
+                          key={item.path}
+                          label={item.label}
+                          leftSection={<item.icon size={18} />}
+                          active={location.pathname === item.path}
+                          onClick={() => handleNavigate(item.path)}
+                          variant="light"
+                          rightSection={count > 0 ? <Text className={classes.sidebarCount} size="xs" c="dimmed">{count}</Text> : undefined}
+                        />
+                      );
+                    })}
 
-              <Divider my="sm" />
+                    <Divider my="sm" />
 
-              <Group justify="space-between" px="sm" mb={4}>
-                <UnstyledButton onClick={() => setProjectsOpen(!projectsOpen)}>
-                  <Group gap={4}>
-                    {projectsOpen ? <IconChevronDown size={14} /> : <IconChevronRight size={14} />}
-                    <Text size="xs" fw={700} c="dimmed">
-                      Мои проекты
-                    </Text>
-                  </Group>
-                </UnstyledButton>
-                <ActionIcon
-                  variant="subtle"
-                  size="xs"
-                  onClick={() => {
-                    const title = prompt('Название проекта:');
-                    if (title) useTaskStore.getState().addProject({ title });
-                  }}
-                >
-                  <IconPlus size={14} />
-                </ActionIcon>
-              </Group>
+                    <Group justify="space-between" px="sm" mb={4}>
+                      <UnstyledButton onClick={() => setProjectsOpen(!projectsOpen)}>
+                        <Group gap={4}>
+                          {projectsOpen ? <IconChevronDown size={14} /> : <IconChevronRight size={14} />}
+                          <Text size="xs" fw={700} c="dimmed">
+                            Мои проекты
+                          </Text>
+                        </Group>
+                      </UnstyledButton>
+                      <ActionIcon
+                        variant="subtle"
+                        size="xs"
+                        onClick={() => {
+                          const title = prompt('Название проекта:');
+                          if (title) useTaskStore.getState().addProject({ title });
+                        }}
+                      >
+                        <IconPlus size={14} />
+                      </ActionIcon>
+                    </Group>
 
-              <Collapse in={projectsOpen}>
-                {projects.map((p: Project) => (
-                  <ProjectNavItem
-                    key={p.id}
-                    project={p}
-                    active={location.pathname === `/project/${p.id}`}
-                    taskCount={projectTaskCounts[p.id] || 0}
-                    onNavigate={() => handleNavigate(`/project/${p.id}`)}
-                  />
-                ))}
-                {projects.length === 0 && (
-                  <Text size="xs" c="dimmed" px="sm">
-                    Нет проектов
-                  </Text>
-                )}
-              </Collapse>
-            </AppShell.Section>
+                    <Collapse in={projectsOpen}>
+                      {projects.map((p: Project) => (
+                        <ProjectNavItem
+                          key={p.id}
+                          project={p}
+                          active={location.pathname === `/project/${p.id}`}
+                          taskCount={projectTaskCounts[p.id] || 0}
+                          onNavigate={() => handleNavigate(`/project/${p.id}`)}
+                        />
+                      ))}
+                      {projects.length === 0 && (
+                        <Text size="xs" c="dimmed" px="sm">
+                          Нет проектов
+                        </Text>
+                      )}
+                    </Collapse>
+                  </AppShell.Section>
 
-            <AppShell.Section>
-              <Divider mb="xs" />
-              <NavLink
-                label="Обратная связь"
-                leftSection={<IconMessageReport size={18} />}
-                onClick={openFeedback}
-                variant="light"
-                c="dimmed"
-              />
-            </AppShell.Section>
-          </AppShell.Navbar>
+                  <AppShell.Section>
+                    <Divider mb="xs" />
+                    <NavLink
+                      label="Обратная связь"
+                      leftSection={<IconMessageReport size={18} />}
+                      onClick={() => { if (isMobile) setOpened(false); openFeedback(); }}
+                      variant="light"
+                      c="dimmed"
+                    />
+                  </AppShell.Section>
+    </>
+  );
+
+  return (
+    <>
+      <AppShell
+        navbar={{
+          width: 280,
+          breakpoint: 'sm',
+          collapsed: { mobile: true, desktop: !opened },
+        }}
+        padding="md"
+        styles={{
+          main: { backgroundColor: colorScheme === 'dark' ? 'var(--mantine-color-dark-8)' : 'var(--mantine-color-gray-0)' },
+        }}
+      >
+          {!isMobile && <AppShell.Navbar p="xs" style={{ borderRight: '1px solid var(--mantine-color-default-border)' }}>
+            {navigation}
+          </AppShell.Navbar>}
+
+      <Drawer
+        opened={Boolean(isMobile && opened)}
+        onClose={() => setOpened(false)}
+        title="Меню"
+        closeButtonProps={{ 'aria-label': 'Закрыть меню', title: 'Закрыть меню' }}
+        size={280}
+        padding="xs"
+        classNames={{ body: classes.mobileNavigation }}
+      >
+        {isMobile && navigation}
+      </Drawer>
 
         <AppShell.Main className={classes.main}>
           <Box pos="relative" className={classes.workspace}>
@@ -276,7 +295,9 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
               onClick={() => setOpened(!opened)}
               size="sm"
               style={{ position: 'absolute', top: 0, left: 0, zIndex: 10 }}
-              title="Свернуть/развернуть сайдбар"
+              title={opened ? 'Закрыть меню' : 'Открыть меню'}
+              aria-label={opened ? 'Закрыть меню' : 'Открыть меню'}
+              aria-expanded={opened}
             />
             <Box maw={location.pathname === '/goals' ? undefined : 960} mx="auto" className={classes.content}>{children}</Box>
           </Box>
