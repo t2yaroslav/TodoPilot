@@ -198,11 +198,18 @@ async def generate_suggestions(
 
     # Fetch last week's tasks (fast DB query)
     week_ago = datetime.now(timezone.utc) - timedelta(days=7)
-    tasks_result = await db.execute(
-        select(Task).where(
-            Task.user_id == user.id,
-            Task.created_at >= week_ago,
+    if body.step == 2:
+        # Review the previous calendar week, including older tasks completed then.
+        week_end = datetime.combine(monday, datetime.min.time(), tzinfo=timezone.utc)
+        task_period = (
+            Task.completed.is_(True),
+            Task.completed_at >= week_end - timedelta(days=7),
+            Task.completed_at < week_end,
         )
+    else:
+        task_period = (Task.created_at >= week_ago,)
+    tasks_result = await db.execute(
+        select(Task).where(Task.user_id == user.id, *task_period)
     )
     tasks = tasks_result.scalars().all()
 
@@ -211,22 +218,28 @@ async def generate_suggestions(
     projects_map = {}
     if project_ids:
         proj_result = await db.execute(
-            select(Project).where(Project.id.in_(project_ids))
+            select(Project).where(Project.user_id == user.id, Project.id.in_(project_ids))
         )
-        projects_map = {p.id: p.title for p in proj_result.scalars().all()}
+        projects_map = {p.id: p for p in proj_result.scalars().all()}
 
     week_tasks = [
         {
             "title": t.title,
             "completed": t.completed,
-            "project_title": projects_map.get(t.project_id, ""),
+            "project_title": projects_map[t.project_id].title if t.project_id in projects_map else "",
+            "goal_id": t.goal_id or (
+                projects_map[t.project_id].goal_id if t.project_id in projects_map else None
+            ),
         }
         for t in tasks
     ]
 
     # Fetch goals
     goals_result = await db.execute(select(Goal).where(Goal.user_id == user.id))
-    goals = [{"title": g.title} for g in goals_result.scalars().all()]
+    goals_map = {g.id: g.title for g in goals_result.scalars().all()}
+    goals = [{"title": title} for title in goals_map.values()]
+    for task in week_tasks:
+        task["goal_title"] = goals_map.get(task.pop("goal_id"), "")
 
     # Build previous answers context
     previous_answers = {}
