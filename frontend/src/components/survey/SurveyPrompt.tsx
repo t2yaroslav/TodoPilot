@@ -36,7 +36,7 @@ export function SurveyPrompt() {
           <Text fw={600}>Обзор недели</Text>
         </Group>
       }
-      size="sm"
+      size="md"
     >
       <Stack>
         <Text size="sm">
@@ -46,12 +46,16 @@ export function SurveyPrompt() {
         <Text size="sm" c="dimmed">
           Это займёт пару минут. Вы сможете отредактировать предложения AI.
         </Text>
-        <Group justify="flex-end" mt="sm">
-          <Button variant="subtle" color="gray" disabled={disabling} onClick={dismiss}>
+        <Group justify="space-between" wrap="nowrap" gap="xs" mt="sm">
+          <Button variant="subtle" color="gray" size="xs" loading={disabling} onClick={handleOptOut}>
+            Больше не предлагать
+          </Button>
+          <Button variant="subtle" color="gray" size="xs" disabled={disabling} onClick={dismiss}>
             Не сейчас
           </Button>
           <Button
             color="indigo"
+            size="xs"
             leftSection={<IconSparkles size={16} />}
             disabled={disabling}
             onClick={handleStart}
@@ -59,9 +63,6 @@ export function SurveyPrompt() {
             Начать
           </Button>
         </Group>
-        <Button variant="subtle" color="gray" loading={disabling} onClick={handleOptOut}>
-          Больше не предлагать
-        </Button>
       </Stack>
     </Modal>
   );
