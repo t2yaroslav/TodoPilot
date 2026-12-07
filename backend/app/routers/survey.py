@@ -149,15 +149,10 @@ async def dismiss_survey(
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """Dismiss the weekly survey and disable future prompts until re-enabled in settings."""
+    """Dismiss only this week's invitation without changing the user preference."""
     monday = _current_week_monday()
     survey = await _get_or_create_survey(user.id, monday, db)
     survey.dismissed = True
-
-    # Persistently disable weekly reviews
-    settings = dict(user.settings or {})
-    settings["weekly_review_enabled"] = False
-    user.settings = settings
 
     await db.commit()
     return {"ok": True}
