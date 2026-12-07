@@ -5,6 +5,7 @@ import {
 } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { useMantineColorScheme } from '@mantine/core';
+import { useSurveyStore } from '@/stores/surveyStore';
 import { useAuthStore } from '@/stores/authStore';
 import { getAIProviders, testAIConnection } from '@/api/client';
 
@@ -244,9 +245,11 @@ export function SettingsPage() {
             description="Предлагать обзор недели каждый понедельник"
             checked={((user?.settings as Record<string, unknown>)?.weekly_review_enabled ?? true) as boolean}
             onChange={async (e) => {
-              const currentSettings = (user?.settings || {}) as Record<string, unknown>;
-              await updateUser({ settings: { ...currentSettings, weekly_review_enabled: e.currentTarget.checked } } as Record<string, unknown>);
-              notifications.show({ title: 'Сохранено', message: e.currentTarget.checked ? 'Обзор недели включён' : 'Обзор недели отключён', color: 'green' });
+              const enabled = e.currentTarget.checked;
+              const currentSettings = useAuthStore.getState().user?.settings || {};
+              await updateUser({ settings: { ...currentSettings, weekly_review_enabled: enabled } });
+              await useSurveyStore.getState().checkStatus();
+              notifications.show({ title: 'Сохранено', message: enabled ? 'Обзор недели включён' : 'Обзор недели отключён', color: 'green' });
             }}
           />
           <Group>
