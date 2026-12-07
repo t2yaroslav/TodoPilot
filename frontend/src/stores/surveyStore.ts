@@ -214,17 +214,17 @@ export const useSurveyStore = create<SurveyState>((set, get) => ({
         () => generateSurveyStep({
           step,
           goal_outcomes: state.goalOutcomes.length > 0 ? state.goalOutcomes : undefined,
-          achievements: step >= 4 ? state.achievements : undefined,
+          achievements: state.achievements,
           difficulties: step >= 4 ? state.difficulties : undefined,
           improvements: step >= 4 ? state.improvements : undefined,
         }),
       );
 
-      // Only mark as done if AI returned non-empty results
+      // An empty achievement result is valid and must not trigger automatic retries.
       const hasSuggestions = suggestions && suggestions.length > 0;
       const newSnapshots = {
         ...get().genSnapshots,
-        [step]: { deps: currentDeps, done: hasSuggestions },
+        [step]: { deps: currentDeps, done: step === 2 || hasSuggestions },
       };
 
       if (!hasSuggestions) {
@@ -239,7 +239,9 @@ export const useSurveyStore = create<SurveyState>((set, get) => ({
         const existing = new Set(userItems.map(s => s.trim().toLowerCase()));
         const newItems = aiItems.filter(s => {
           const key = s.trim().toLowerCase();
-          return !existing.has(key) && !dismissed.has(key);
+          if (existing.has(key) || dismissed.has(key)) return false;
+          existing.add(key);
+          return true;
         });
         return [...newItems, ...userItems];
       };
