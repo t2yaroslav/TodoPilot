@@ -225,6 +225,7 @@ async def generate_suggestions(
     week_tasks = [
         {
             "title": t.title,
+            "description": t.description or "",
             "completed": t.completed,
             "project_title": projects_map[t.project_id].title if t.project_id in projects_map else "",
             "goal_id": t.goal_id or (
