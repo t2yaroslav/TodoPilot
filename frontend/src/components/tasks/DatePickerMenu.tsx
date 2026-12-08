@@ -29,6 +29,7 @@ interface Props {
   onRecurrenceChange?: (recurrence: string | null) => void;
   children: React.ReactNode;
   withinPortal?: boolean;
+  triggerLabel?: string;
 }
 
 function getNextDayOfWeek(targetDay: number): Date {
@@ -148,7 +149,7 @@ function getRecurrenceOptions(date: Date | null): RecurrenceOption[] {
   return options;
 }
 
-export function DatePickerMenu({ value, onChange, recurrence, onRecurrenceChange, children, withinPortal = true }: Props) {
+export function DatePickerMenu({ value, onChange, recurrence, onRecurrenceChange, children, withinPortal = true, triggerLabel }: Props) {
   const [opened, setOpened] = useState(false);
   const [inputValue, setInputValue] = useState('');
   const [parsePreview, setParsePreview] = useState<ReturnType<typeof parseDateInput>>(null);
@@ -224,9 +225,19 @@ export function DatePickerMenu({ value, onChange, recurrence, onRecurrenceChange
       }}
     >
       <Menu.Target>
-        <Box style={{ cursor: 'pointer' }} onClick={(e) => { e.stopPropagation(); setOpened(!opened); }}>
-          {children}
-        </Box>
+        {triggerLabel ? (
+          <UnstyledButton
+            type="button"
+            aria-label={triggerLabel}
+            onClick={(e) => { e.stopPropagation(); setOpened(!opened); }}
+          >
+            {children}
+          </UnstyledButton>
+        ) : (
+          <Box style={{ cursor: 'pointer' }} onClick={(e) => { e.stopPropagation(); setOpened(!opened); }}>
+            {children}
+          </Box>
+        )}
       </Menu.Target>
       <Menu.Dropdown style={{ overflow: 'auto', overscrollBehavior: 'contain' }}>
         {/* ── Quick date input ── */}
