@@ -65,7 +65,7 @@ export function TaskItem({ task, onEdit, filterParams }: Props) {
 
   const [priorityOpened, setPriorityOpened] = useState(false);
 
-  const dateColor = task.due_date ? getDateColor(task.due_date) : undefined;
+  const dateColor = task.due_date ? getDateColor(task.due_date) : 'var(--mantine-color-dimmed)';
 
   const handleDateChange = (date: Date | null) => {
     editTask(task.id, { due_date: date ? toNoonUTC(date) : null }).then(() => {
@@ -129,34 +129,33 @@ export function TaskItem({ task, onEdit, filterParams }: Props) {
             </Box>
           )}
           <Group gap="xs" mt={4}>
-            {task.due_date && (
-              <Box onClick={(e) => e.stopPropagation()}>
-                <DatePickerMenu
-                  value={new Date(task.due_date)}
-                  onChange={handleDateChange}
-                  recurrence={task.recurrence}
-                  onRecurrenceChange={handleRecurrenceChange}
+            <Box onClick={(e) => e.stopPropagation()}>
+              <DatePickerMenu
+                value={task.due_date ? new Date(task.due_date) : null}
+                triggerLabel={task.due_date ? 'Изменить дату' : 'Без даты: установить дату'}
+                onChange={handleDateChange}
+                recurrence={task.recurrence}
+                onRecurrenceChange={handleRecurrenceChange}
+              >
+                <Group
+                  gap={4}
+                  wrap="nowrap"
+                  style={{ cursor: 'pointer' }}
                 >
-                  <Group
-                    gap={4}
-                    wrap="nowrap"
-                    style={{ cursor: 'pointer' }}
-                  >
-                    <IconCalendar size={12} color={dateColor} />
-                    <Text size="xs" style={{ color: dateColor }}>
-                      {formatRelativeDate(task.due_date)}
-                    </Text>
-                    {task.recurrence && (
-                      <Tooltip label={getRecurrenceLabel(task.recurrence)}>
-                        <Box style={{ display: 'flex', alignItems: 'center' }}>
-                          <IconRepeat size={12} color={dateColor} />
-                        </Box>
-                      </Tooltip>
-                    )}
-                  </Group>
-                </DatePickerMenu>
-              </Box>
-            )}
+                  <IconCalendar size={12} color={dateColor} />
+                  <Text size="xs" style={{ color: dateColor }}>
+                    {task.due_date ? formatRelativeDate(task.due_date) : 'Без даты'}
+                  </Text>
+                  {task.due_date && task.recurrence && (
+                    <Tooltip label={getRecurrenceLabel(task.recurrence)}>
+                      <Box style={{ display: 'flex', alignItems: 'center' }}>
+                        <IconRepeat size={12} color={dateColor} />
+                      </Box>
+                    </Tooltip>
+                  )}
+                </Group>
+              </DatePickerMenu>
+            </Box>
             {!task.due_date && task.recurrence && (
               <Tooltip label={getRecurrenceLabel(task.recurrence)}>
                 <Group gap={4} wrap="nowrap">
