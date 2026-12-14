@@ -1,7 +1,7 @@
 from datetime import date, datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy import select
+from sqlalchemy import and_, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..database import get_db
@@ -196,18 +196,16 @@ async def generate_suggestions(
 
     monday = _current_week_monday()
 
-    # Fetch last week's tasks (fast DB query)
-    week_ago = datetime.now(timezone.utc) - timedelta(days=7)
-    if body.step == 2:
-        # Review the previous calendar week, including older tasks completed then.
-        week_end = datetime.combine(monday, datetime.min.time(), tzinfo=timezone.utc)
-        task_period = (
-            Task.completed.is_(True),
-            Task.completed_at >= week_end - timedelta(days=7),
-            Task.completed_at < week_end,
-        )
-    else:
-        task_period = (Task.created_at >= week_ago,)
+    # Use the same previous calendar week for every generation step.
+    week_end = datetime.combine(monday, datetime.min.time(), tzinfo=timezone.utc)
+    completed_last_week = and_(
+        Task.completed.is_(True),
+        Task.completed_at >= week_end - timedelta(days=7),
+        Task.completed_at < week_end,
+    )
+    task_period = (completed_last_week,) if body.step == 2 else (
+        or_(completed_last_week, Task.completed.is_(False)),
+    )
     tasks_result = await db.execute(
         select(Task).where(Task.user_id == user.id, *task_period)
     )
@@ -227,6 +225,7 @@ async def generate_suggestions(
             "title": t.title,
             "description": t.description or "",
             "completed": t.completed,
+            "completed_at": t.completed_at.isoformat() if t.completed_at else None,
             "project_title": projects_map[t.project_id].title if t.project_id in projects_map else "",
             "goal_id": t.goal_id or (
                 projects_map[t.project_id].goal_id if t.project_id in projects_map else None
@@ -237,13 +236,27 @@ async def generate_suggestions(
 
     # Fetch goals
     goals_result = await db.execute(select(Goal).where(Goal.user_id == user.id))
-    goals_map = {g.id: g.title for g in goals_result.scalars().all()}
-    goals = [{"title": title} for title in goals_map.values()]
+    goal_records = goals_result.scalars().all()
+    goals_map = {g.id: g.title for g in goal_records}
+    goals = [
+        {"title": g.title, "type": g.goal_type,
+         "parent_goal": goals_map.get(g.parent_goal_id, "")}
+        for g in goal_records
+    ]
     for task in week_tasks:
         task["goal_title"] = goals_map.get(task.pop("goal_id"), "")
 
     # Build previous answers context
-    previous_answers = {}
+    draft_result = await db.execute(
+        select(WeeklySurvey).where(
+            WeeklySurvey.user_id == user.id, WeeklySurvey.week_start == monday,
+        )
+    )
+    draft = draft_result.scalar_one_or_none()
+    previous_answers = {
+        key: getattr(draft, key) or []
+        for key in ("goal_outcomes", "achievements", "difficulties", "improvements")
+    } if draft else {}
     if body.goal_outcomes is not None:
         previous_answers["goal_outcomes"] = [o.model_dump() for o in body.goal_outcomes]
     if body.achievements is not None:

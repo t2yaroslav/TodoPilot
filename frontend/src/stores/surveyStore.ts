@@ -220,11 +220,11 @@ export const useSurveyStore = create<SurveyState>((set, get) => ({
         }),
       );
 
-      // An empty achievement result is valid and must not trigger automatic retries.
+      // Empty results are valid for every step and must not trigger automatic retries.
       const hasSuggestions = suggestions && suggestions.length > 0;
       const newSnapshots = {
         ...get().genSnapshots,
-        [step]: { deps: currentDeps, done: step === 2 || hasSuggestions },
+        [step]: { deps: currentDeps, done: true },
       };
 
       if (!hasSuggestions) {
