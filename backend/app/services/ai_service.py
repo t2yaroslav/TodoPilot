@@ -65,7 +65,7 @@ SYSTEM_PROMPT = """Ты - AI-помощник в приложении TodoPilot 
 Принципы:
 - Будь кратким и конкретным
 - Не навязывай, а предлагай
-- Используй данные о пользователе (психопортрет пользователя) для персонализации
+- Используй данные о пользователе (память) для персонализации
 - Связывай текущие задачи с долгосрочными целями
 - При падении мотивации: не спрашивай причину напрямую, а помоги найти блокер
 - Отвечай на том же языке, на котором пишет пользователь
@@ -396,7 +396,7 @@ async def update_psychoportrait(
     survey_data: dict,
     user_settings: dict | None = None,
 ) -> str:
-    """Update user psychoportrait based on completed survey answers."""
+    """Update user memory based on completed survey answers."""
     import json
 
     current = current_profile or "Пока нет данных."
