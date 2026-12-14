@@ -261,7 +261,7 @@ export function SettingsPage() {
       </Paper>
 
       <Paper p="md" radius="md" withBorder>
-        <Text fw={600} mb="sm">Профиль пользователя (AI-заметки)</Text>
+        <Text fw={600} mb="sm">Память</Text>
         <Text size="xs" c="dimmed" mb="xs">
           AI использует эти заметки для персонализации рекомендаций. Вы можете редактировать.
         </Text>
@@ -271,7 +271,7 @@ export function SettingsPage() {
           autosize
           minRows={4}
           maxRows={12}
-          placeholder="AI ещё не составил профиль. Он появится после нескольких взаимодействий."
+          placeholder="В памяти пока нет заметок. Они появятся после нескольких взаимодействий."
           mb="sm"
         />
         <Button onClick={handleSave}>Сохранить</Button>
