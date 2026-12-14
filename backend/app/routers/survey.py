@@ -318,7 +318,7 @@ async def update_profile_from_survey(
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """Update psychoportrait based on survey answers. Called in the background."""
+    """Update memory based on survey answers. Called in the background."""
     user_id = user.id
     current_profile = user.profile_text
     u_settings = user.settings

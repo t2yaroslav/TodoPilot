@@ -351,10 +351,10 @@ export const useSurveyStore = create<SurveyState>((set, get) => ({
       // Close wizard immediately
       set({ loading: false, wizardOpen: false, shouldShow: false, alreadyCompleted: true });
 
-      // Run psychoportrait update in the background (polls until done)
+      // Run memory update in the background (polls until done)
       useAITaskStore.getState().runTask(
         'survey-profile',
-        'Обновление психопортрета',
+        'Обновление памяти',
         () => submitAndPoll(() => updateProfileFromSurvey(surveyData)),
       );
     } catch {
