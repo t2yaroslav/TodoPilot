@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Menu, ActionIcon, Text, Group, Badge, Stack, Loader, ThemeIcon } from '@mantine/core';
+import { Menu, ActionIcon, Text, Group, Stack, Loader, ThemeIcon } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import {
   IconSparkles,
@@ -32,7 +32,7 @@ export function AIFunctionMenu() {
   const [chatOpen, setChatOpen] = useState(false);
   const openWizard = useSurveyStore((s) => s.openWizard);
   const alreadyCompleted = useSurveyStore((s) => s.alreadyCompleted);
-  const { tasks, hasRunning, hasFinished, dismissTask, clearFinished } = useAITaskStore();
+  const { tasks, hasRunning, dismissTask, clearFinished } = useAITaskStore();
 
   const finishedTasks = tasks.filter((t) => t.status === 'done' || t.status === 'error');
   const runningTasks = tasks.filter((t) => t.status === 'running');
@@ -46,35 +46,15 @@ export function AIFunctionMenu() {
             variant="light"
             color="indigo"
             size="lg"
-            title="AI-помощник"
+            title={hasRunning ? 'AI-помощник: выполняются фоновые задачи' : 'AI-помощник'}
+            aria-label={hasRunning ? 'AI-помощник: выполняются фоновые задачи' : 'AI-помощник'}
             style={
               hasRunning
                 ? { animation: 'ai-pulse 1.5s ease-in-out infinite' }
                 : undefined
             }
-            pos="relative"
           >
             <IconSparkles size={20} />
-            {hasFinished && !hasRunning && (
-              <Badge
-                size="xs"
-                circle
-                color="green"
-                variant="filled"
-                style={{
-                  position: 'absolute',
-                  top: -4,
-                  right: -4,
-                  width: 14,
-                  height: 14,
-                  padding: 0,
-                  minWidth: 'unset',
-                  fontSize: 9,
-                }}
-              >
-                {finishedTasks.length}
-              </Badge>
-            )}
           </ActionIcon>
         </Menu.Target>
 
