@@ -38,7 +38,7 @@ function recompute(tasks: AITask[]) {
   };
 }
 
-export const useAITaskStore = create<AITaskState>((set, get) => ({
+export const useAITaskStore = create<AITaskState>((set) => ({
   tasks: [],
   hasRunning: false,
   hasFinished: false,
@@ -55,7 +55,9 @@ export const useAITaskStore = create<AITaskState>((set, get) => ({
 
     set((s) => recompute([...s.tasks, task]));
 
-    fn()
+    // Capture synchronous throws as failures too, so no task stays running.
+    Promise.resolve()
+      .then(fn)
       .then((result) => {
         set((s) =>
           recompute(
