@@ -1,3 +1,4 @@
+import { useDataRefresh } from '@/lib/useDataRefresh';
 import { useEffect, useState } from 'react';
 import {
   Title,
@@ -42,6 +43,14 @@ const CATEGORY_LABELS: Record<string, string> = {
 function FeedbackCard({ item }: { item: FeedbackItem }) {
   const { updateFeedback } = useFeedbackStore();
   const [response, setResponse] = useState(item.admin_response || '');
+  const [baseline, setBaseline] = useState(item.admin_response || '');
+  const responseChanged = baseline !== (item.admin_response || '');
+  useEffect(() => {
+    if (response === baseline) {
+      setResponse(item.admin_response || '');
+      setBaseline(item.admin_response || '');
+    }
+  }, [item.admin_response]);
   const [saving, setSaving] = useState(false);
   const [imageOpen, setImageOpen] = useState(false);
   const statusInfo = STATUS_LABELS[item.status] || STATUS_LABELS.new;
@@ -52,9 +61,11 @@ function FeedbackCard({ item }: { item: FeedbackItem }) {
   };
 
   const handleSaveResponse = async () => {
+    if (responseChanged) return;
     setSaving(true);
     try {
       await updateFeedback(item.id, { admin_response: response });
+      setBaseline(response);
     } finally {
       setSaving(false);
     }
@@ -121,6 +132,12 @@ function FeedbackCard({ item }: { item: FeedbackItem }) {
           />
         </Group>
 
+        {responseChanged && <Group>
+          <Text c="orange" size="sm">Ответ изменён на другой странице. Ваш ввод сохранён.</Text>
+          <Button size="xs" variant="light" onClick={() => {
+            setResponse(item.admin_response || ''); setBaseline(item.admin_response || '');
+          }}>Загрузить изменения и заменить ввод</Button>
+        </Group>}
         <Textarea
           label="Ответ пользователю"
           size="xs"
@@ -148,6 +165,7 @@ function FeedbackCard({ item }: { item: FeedbackItem }) {
 export function AdminFeedbackPage() {
   const { adminFeedback, adminLoading, fetchAdminFeedback } = useFeedbackStore();
   const [filter, setFilter] = useState('all');
+  useDataRefresh('/feedback/admin', filter === 'all' ? undefined : { status: filter }, data => useFeedbackStore.setState({ adminFeedback: data as typeof adminFeedback }));
 
   useEffect(() => {
     fetchAdminFeedback(filter === 'all' ? undefined : filter);

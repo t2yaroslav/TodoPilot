@@ -1,3 +1,4 @@
+import { useDataRefresh } from '@/lib/useDataRefresh';
 import { useEffect, useState } from 'react';
 import { Stack, Text, Group, Button, Box } from '@mantine/core';
 import { IconPlus, IconCircleFilled } from '@tabler/icons-react';
@@ -23,6 +24,7 @@ interface Props {
 
 export function PriorityTaskList({ filterParams, defaultDueDate, sectionTitle, sectionIcon }: Props) {
   const { tasks, loading, fetchTasks } = useTaskStore();
+  useDataRefresh<Task[]>('/tasks', filterParams, data => useTaskStore.setState({ tasks: data }));
   const [addingForPriority, setAddingForPriority] = useState<number | null>(null);
   const [editingTask, setEditingTask] = useState<Task | null>(null);
 

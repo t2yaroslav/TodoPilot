@@ -27,7 +27,7 @@ export const useAuthStore = create<AuthState>((set) => ({
 
   setToken: (token) => {
     localStorage.setItem('token', token);
-    set({ token });
+    set({ token, user: null, loading: true });
   },
 
   logout: () => {
@@ -36,11 +36,12 @@ export const useAuthStore = create<AuthState>((set) => ({
   },
 
   fetchUser: async () => {
+    const token = useAuthStore.getState().token;
     try {
       const { data } = await getMe();
-      set({ user: data, loading: false });
+      if (token === useAuthStore.getState().token) set({ user: data, loading: false });
     } catch {
-      set({ user: null, loading: false });
+      if (token === useAuthStore.getState().token) set({ loading: false });
     }
   },
 

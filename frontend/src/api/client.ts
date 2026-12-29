@@ -1,14 +1,40 @@
-import axios from 'axios';
+import axios, { type AxiosRequestConfig, type AxiosResponse } from 'axios';
+import { announceSave } from '@/lib/dataRefresh';
+import { useAuthStore } from '@/stores/authStore';
 import { notifications } from '@mantine/notifications';
 import { logger } from '../lib/logger';
 
+declare module 'axios' {
+  interface AxiosRequestConfig { backgroundRefresh?: boolean; dataRevision?: number }
+}
+
 const api = axios.create({ baseURL: '/api' });
+let dataRevision = 0;
+
+// Share overlapping reads with the same account, query and timeout policy.
+const reads = new Map<string, Promise<AxiosResponse>>();
+const originalGet = api.get.bind(api);
+api.get = ((url: string, config?: AxiosRequestConfig) => {
+  const key = JSON.stringify([localStorage.getItem('token'), url, config?.params, dataRevision, config?.timeout]);
+  const existing = reads.get(key);
+  if (existing) return existing;
+  const request = originalGet(url, config).finally(() => { reads.delete(key); });
+  reads.set(key, request);
+  return request;
+}) as typeof api.get;
+
+function sameSession(config?: { headers?: { Authorization?: unknown } }) {
+  const auth = config?.headers?.Authorization;
+  return !auth || auth === `Bearer ${localStorage.getItem('token')}`;
+}
 
 api.interceptors.request.use((config) => {
-  const token = localStorage.getItem('token');
+  const token = useAuthStore.getState().token;
+  if (token !== localStorage.getItem('token')) throw new axios.CanceledError('Account changed');
   if (token) config.headers.Authorization = `Bearer ${token}`;
+  config.dataRevision = dataRevision;
   return config;
-});
+}, error => { throw error; }, { synchronous: true });
 
 function buildDevDetail(data: Record<string, unknown>): string {
   const parts: string[] = [];
@@ -46,13 +72,33 @@ function buildDevDetail(data: Record<string, unknown>): string {
 }
 
 api.interceptors.response.use(
-  (res) => res,
+  (res) => {
+    if (!sameSession(res.config)) return Promise.reject(new axios.CanceledError('Account changed'));
+    const method = res.config.method?.toLowerCase();
+    if (method === 'get' && !res.config.url?.startsWith('/ai-tasks/') && res.config.dataRevision !== dataRevision) {
+      return Promise.reject(new axios.CanceledError('Data changed during read'));
+    }
+    // AI job submission is not a save. Announce only when its job actually completes.
+    const editable = /^\/(tasks|projects|goals|survey|feedback)(\/|$)/.test(res.config.url || '')
+      || res.config.url === '/auth/me' || res.config.url === '/ai/brain-dump/save'
+      || res.config.url === '/ai/smart-chat/execute-action';
+    const queued = res.data?.task_id && res.config.url !== '/ai/smart-chat/execute-action';
+    if ((editable && method && !['get', 'head', 'options'].includes(method) && !queued)
+      || (/^\/ai-tasks\//.test(res.config.url || '') && res.data?.status === 'done')) {
+      dataRevision++;
+      announceSave();
+    }
+    return res;
+  },
   (err) => {
+    if (axios.isCancel(err) || !sameSession(err.config)) return Promise.reject(err);
     if (err.response?.status === 401) {
       localStorage.removeItem('token');
       window.location.href = '/login';
       return Promise.reject(err);
     }
+
+    if (err.config?.backgroundRefresh) return Promise.reject(err);
 
     const data = err.response?.data;
     const status = err.response?.status || 'Network Error';
@@ -102,7 +148,11 @@ export default api;
  * This helper polls GET /ai-tasks/{task_id} until status is "done" or "error".
  */
 export async function pollAITask<T = unknown>(taskId: string, intervalMs = 2000): Promise<T> {
+  const token = useAuthStore.getState().token;
   while (true) {
+    if (token !== useAuthStore.getState().token || token !== localStorage.getItem('token')) {
+      throw new axios.CanceledError('Account changed');
+    }
     const { data } = await api.get(`/ai-tasks/${taskId}`);
     if (data.status === 'done') return data.result as T;
     if (data.status === 'error') throw new Error(data.error || 'AI task failed');

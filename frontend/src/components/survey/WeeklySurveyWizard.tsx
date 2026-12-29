@@ -446,6 +446,7 @@ function PreviousStepsSidebar({ currentStep }: { currentStep: number }) {
 export function WeeklySurveyWizard() {
   const {
     wizardOpen,
+    serverChanged,
     currentStep,
     generating,
     loading,
@@ -550,6 +551,7 @@ export function WeeklySurveyWizard() {
       closeOnClickOutside={false}
     >
       <Stack>
+        {serverChanged && <Text c="orange" size="sm">Данные обзора на сервере обновлены. Ответы в форме сохранены; проверьте их перед следующим сохранением.</Text>}
         <Stepper active={stepperIndex} size="xs" color="indigo">
           {visibleSteps.map((s) => (
             <Stepper.Step key={s.step} label={s.label} />

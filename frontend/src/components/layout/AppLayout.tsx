@@ -1,3 +1,4 @@
+import { useDataRefresh } from '@/lib/useDataRefresh';
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import {
@@ -116,6 +117,11 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   const { user, logout } = useAuthStore();
   const { projects, projectTaskCounts, navCounts, fetchProjects, refreshAllCounts } = useTaskStore();
   const openFeedback = useFeedbackStore((s) => s.openModal);
+  useDataRefresh('/projects', undefined, data => useTaskStore.setState({ projects: data as Project[] }));
+  useDataRefresh('/tasks/counts', undefined, data => useTaskStore.setState({ navCounts: data as typeof navCounts }));
+  useDataRefresh('/projects/task-counts', undefined, data => useTaskStore.setState({ projectTaskCounts: data as typeof projectTaskCounts }));
+  useDataRefresh('/goals', undefined, data => useTaskStore.setState({ goals: data as ReturnType<typeof useTaskStore.getState>['goals'] }));
+  useDataRefresh('/auth/me', undefined, data => useAuthStore.setState({ user: data as typeof user }));
   const { colorScheme, toggleColorScheme } = useMantineColorScheme();
   const isMobile = useMediaQuery('(max-width: 47.99em)');
   const [opened, setOpened] = useState(true);

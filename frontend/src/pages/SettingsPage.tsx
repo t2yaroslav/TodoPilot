@@ -22,6 +22,9 @@ interface ProviderInfo {
 export function SettingsPage() {
   const { user, updateUser, logout } = useAuthStore();
   const { colorScheme, toggleColorScheme } = useMantineColorScheme();
+  const [baseline, setBaseline] = useState(user);
+  const [settingsRevision, setSettingsRevision] = useState(0);
+  const changed = JSON.stringify(baseline) !== JSON.stringify(user);
   const [name, setName] = useState(user?.name || '');
   const [profile, setProfile] = useState(user?.profile_text || '');
 
@@ -63,7 +66,7 @@ export function SettingsPage() {
         setSelectedProvider(config.provider);
       }
     }
-  }, [user?.settings]);
+  }, [user?.id, settingsRevision]);
 
   const currentProvider = providers[selectedProvider];
   const modelOptions = currentProvider?.models.map((m) => ({ value: m, label: m })) || [];
@@ -83,11 +86,14 @@ export function SettingsPage() {
   };
 
   const handleSave = async () => {
+    if (changed) return;
     await updateUser({ name, profile_text: profile });
+    setBaseline(useAuthStore.getState().user);
     notifications.show({ title: 'Сохранено', message: 'Настройки обновлены', color: 'green' });
   };
 
   const handleSaveAI = async () => {
+    if (changed) return;
     const currentSettings = (user?.settings || {}) as Record<string, unknown>;
 
     if (!selectedProvider) {
@@ -95,6 +101,7 @@ export function SettingsPage() {
       const newSettings = { ...currentSettings };
       delete newSettings.ai_provider_config;
       await updateUser({ settings: newSettings } as Record<string, unknown>);
+      setBaseline(useAuthStore.getState().user);
       notifications.show({ title: 'Сохранено', message: 'AI-провайдер сброшен на серверные настройки', color: 'green' });
       return;
     }
@@ -108,10 +115,12 @@ export function SettingsPage() {
 
     const newSettings = { ...currentSettings, ai_provider_config: aiConfig };
     await updateUser({ settings: newSettings } as Record<string, unknown>);
+    setBaseline(useAuthStore.getState().user);
     notifications.show({ title: 'Сохранено', message: 'AI-провайдер обновлён', color: 'green' });
   };
 
   const handleTest = async () => {
+    if (changed) return;
     // Save settings first, then test
     setTesting(true);
     setConnectionStatus('none');
@@ -127,6 +136,7 @@ export function SettingsPage() {
       const newSettings = { ...currentSettings, ai_provider_config: aiConfig };
       await updateUser({ settings: newSettings } as Record<string, unknown>);
 
+      setBaseline(useAuthStore.getState().user);
       const { data } = await testAIConnection();
       if (data.status === 'ok') {
         setConnectionStatus('ok');
@@ -151,6 +161,16 @@ export function SettingsPage() {
   return (
     <Stack maw={600}>
       <Title order={3}>Настройки</Title>
+      {changed && <Stack gap="xs">
+        <Text c="orange" size="sm">Настройки изменились на сервере. Ваш ввод сохранён; загрузите изменения перед сохранением.</Text>
+        <Button variant="light" size="xs" onClick={() => {
+          setBaseline(user);
+          setName(user?.name || '');
+          setProfile(user?.profile_text || '');
+          setSelectedProvider(''); setSelectedModel(''); setApiKey(''); setApiBase('');
+          setSettingsRevision(value => value + 1);
+        }}>Загрузить изменения и заменить ввод</Button>
+      </Stack>}
 
       <Paper p="md" radius="md" withBorder>
         <Text fw={600} mb="sm">Аккаунт</Text>
@@ -249,6 +269,7 @@ export function SettingsPage() {
               const currentSettings = useAuthStore.getState().user?.settings || {};
               await updateUser({ settings: { ...currentSettings, weekly_review_enabled: enabled } });
               await useSurveyStore.getState().checkStatus();
+              setBaseline(useAuthStore.getState().user);
               notifications.show({ title: 'Сохранено', message: enabled ? 'Обзор недели включён' : 'Обзор недели отключён', color: 'green' });
             }}
           />

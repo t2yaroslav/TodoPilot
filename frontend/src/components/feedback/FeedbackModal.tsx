@@ -1,3 +1,4 @@
+import { useDataRefresh } from '@/lib/useDataRefresh';
 import { useState, useRef, useEffect } from 'react';
 import {
   Modal,
@@ -46,6 +47,7 @@ const STATUS_LABELS: Record<string, { label: string; color: string }> = {
 
 export function FeedbackModal() {
   const { modalOpen, closeModal, submit, submitting, myFeedback, fetchMyFeedback } = useFeedbackStore();
+  useDataRefresh(modalOpen ? '/feedback' : null, undefined, data => useFeedbackStore.setState({ myFeedback: data as typeof myFeedback }));
   const [category, setCategory] = useState('bug');
   const [message, setMessage] = useState('');
   const [screenshot, setScreenshot] = useState<File | null>(null);

@@ -1,3 +1,4 @@
+import { useDataRefresh } from '@/lib/useDataRefresh';
 import { useEffect, useState } from 'react';
 import { Stack, Text, Box } from '@mantine/core';
 import { Task, useTaskStore } from '@/stores/taskStore';
@@ -54,6 +55,7 @@ interface Props {
 
 export function CompletedTaskList({ filterParams, sectionTitle, sectionIcon }: Props) {
   const { tasks, loading, fetchTasks } = useTaskStore();
+  useDataRefresh<Task[]>('/tasks', filterParams, data => useTaskStore.setState({ tasks: data }));
   const [editingTask, setEditingTask] = useState<Task | null>(null);
 
   useEffect(() => {
