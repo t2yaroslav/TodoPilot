@@ -1,6 +1,6 @@
-import { useEffect, useState, useCallback, useMemo } from 'react';
+import { useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import { useParams } from 'react-router-dom';
-import axios from 'axios';
+import api from '@/api/client';
 import {
   ResponsiveContainer,
   AreaChart, Area,
@@ -38,7 +38,7 @@ const PRIORITY_META: Record<string, { label: string; color: string }> = {
   p0: { label: 'Без приоритета', color: '#ced4da' },    // gray-4
 };
 
-const REFRESH_INTERVAL = 60; // seconds
+const REFRESH_INTERVAL = 30; // seconds
 
 const isWeekend = (dateStr: string) => {
   const dow = dayjs(dateStr).day();
@@ -75,37 +75,63 @@ export function DashboardPage() {
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
   const [countdown, setCountdown] = useState(REFRESH_INTERVAL);
   const [workdaysOnly, setWorkdaysOnly] = useState(true);
+  const activeToken = useRef(token);
+  activeToken.current = token;
+  const inFlight = useRef<string | null>(null);
+  const hasData = useRef(false);
 
   const fetchData = useCallback(async () => {
-    if (!token) return;
+    if (!token || inFlight.current === token || !navigator.onLine || document.visibilityState !== 'visible') return;
+    inFlight.current = token;
     try {
-      const res = await axios.get(`/api/stats/dashboard/${token}`, { params: { days: 30 } });
+      const res = await api.get(`/stats/dashboard/${token}`, { params: { days: 30 }, backgroundRefresh: true, timeout: 15_000 });
+      if (activeToken.current !== token) return;
+      hasData.current = true;
       setData(res.data);
       setLastUpdated(new Date());
       setError(null);
     } catch (e: any) {
-      setError(e.response?.data?.detail || 'Ошибка загрузки данных');
+      if (activeToken.current === token && !hasData.current) setError(e.response?.data?.detail || 'Ошибка загрузки данных');
     } finally {
-      setLoading(false);
+      if (inFlight.current === token) inFlight.current = null;
+      if (activeToken.current === token) setLoading(false);
     }
   }, [token]);
 
   useEffect(() => {
-    fetchData();
+    activeToken.current = token;
+    hasData.current = false;
+    setData(null);
+    setError(null);
+    setLoading(true);
+    void fetchData();
+    return () => { activeToken.current = undefined; };
   }, [fetchData]);
 
   // Auto-refresh
   useEffect(() => {
+    let remaining = REFRESH_INTERVAL;
+    const resume = () => {
+      if (!navigator.onLine || document.visibilityState !== 'visible') return;
+      remaining = REFRESH_INTERVAL;
+      setCountdown(remaining);
+      void fetchData();
+    };
     const timer = setInterval(() => {
-      setCountdown((c) => {
-        if (c <= 1) {
-          fetchData();
-          return REFRESH_INTERVAL;
-        }
-        return c - 1;
-      });
+      if (!navigator.onLine || document.visibilityState !== 'visible') return;
+      remaining--;
+      if (remaining <= 0) resume();
+      else setCountdown(remaining);
     }, 1000);
-    return () => clearInterval(timer);
+    window.addEventListener('focus', resume);
+    window.addEventListener('online', resume);
+    document.addEventListener('visibilitychange', resume);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener('focus', resume);
+      window.removeEventListener('online', resume);
+      document.removeEventListener('visibilitychange', resume);
+    };
   }, [fetchData]);
 
   /* ── Weekday filtering ── */
