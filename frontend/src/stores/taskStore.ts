@@ -172,6 +172,8 @@ interface TaskStore {
   removeEntityLink: (id: string) => Promise<void>;
 }
 
+let taskRead = 0;
+
 export const useTaskStore = create<TaskStore>((set, get) => ({
   tasks: [],
   creationDefaultsByUser: {},
@@ -188,9 +190,14 @@ export const useTaskStore = create<TaskStore>((set, get) => ({
   loading: false,
 
   fetchTasks: async (params) => {
+    const read = ++taskRead;
     set({ loading: true });
-    const { data } = await api.getTasks(params);
-    set({ tasks: data, loading: false });
+    try {
+      const { data } = await api.getTasks(params);
+      if (read === taskRead) set({ tasks: data });
+    } finally {
+      if (read === taskRead) set({ loading: false });
+    }
   },
 
   addTask: async (taskData) => {
