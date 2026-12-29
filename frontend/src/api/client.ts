@@ -80,7 +80,7 @@ api.interceptors.response.use(
     }
     // AI job submission is not a save. Announce only when its job actually completes.
     const editable = /^\/(tasks|projects|goals|survey|feedback)(\/|$)/.test(res.config.url || '')
-      || res.config.url === '/auth/me' || res.config.url === '/ai/brain-dump/save'
+      || res.config.url?.startsWith('/integrations/mcp/tokens') || res.config.url === '/auth/me' || res.config.url === '/ai/brain-dump/save'
       || res.config.url === '/ai/smart-chat/execute-action';
     const queued = res.data?.task_id && res.config.url !== '/ai/smart-chat/execute-action';
     if ((editable && method && !['get', 'head', 'options'].includes(method) && !queued)

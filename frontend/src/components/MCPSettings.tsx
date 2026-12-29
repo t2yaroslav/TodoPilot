@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useDataRefresh } from '@/lib/useDataRefresh';
 import { Alert, Button, Code, Group, Paper, PasswordInput, Stack, Text, TextInput } from '@mantine/core';
 import api from '@/api/client';
 
@@ -17,6 +18,10 @@ export function MCPSettings() {
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState('');
   const endpoint = `${window.location.origin}/api/mcp`;
+  useDataRefresh<Access[]>('/integrations/mcp/tokens', undefined, data => {
+    setAccesses(data);
+    setLoaded(true);
+  });
   const load = async () => {
     const { data } = await api.get<Access[]>('/integrations/mcp/tokens');
     setAccesses(data);
