@@ -1,3 +1,4 @@
+import { useDataRefresh } from '@/lib/useDataRefresh';
 import { useEffect, useState, useCallback, useRef } from 'react';
 import {
   ReactFlow,
@@ -547,9 +548,11 @@ function GoalEditForm({ goal, onClose }: { goal: Goal; onClose: () => void }) {
   const [title, setTitle] = useState(goal.title);
   const [color, setColor] = useState(goal.color);
   const [goalType, setGoalType] = useState(goal.goal_type);
+  const currentGoal = useTaskStore(s => s.goals.find(item => item.id === goal.id));
+  const changed = JSON.stringify(currentGoal) !== JSON.stringify(goal);
 
   const handleSave = async () => {
-    if (!title.trim()) return;
+    if (!title.trim() || changed) return;
     await editGoal(goal.id, { title: title.trim(), color, goal_type: goalType });
     await Promise.all([fetchGoals(), fetchGoalStats()]);
     onClose();
@@ -557,6 +560,7 @@ function GoalEditForm({ goal, onClose }: { goal: Goal; onClose: () => void }) {
 
   return (
     <Stack>
+      {changed && <Text c="orange" size="sm">Цель изменена или удалена на другой странице. Ваш ввод сохранён; закройте и откройте форму перед сохранением.</Text>}
       <TextInput
         label="Название цели"
         value={title}
@@ -607,6 +611,10 @@ function GoalsGraph() {
   });
   const [allProjects, setAllProjects] = useState<Project[]>([]);
   const [linksLoaded, setLinksLoaded] = useState(false);
+  useDataRefresh<Project[]>('/projects', { include_deleted: true }, setAllProjects);
+  useDataRefresh('/tasks', {}, data => useTaskStore.setState({ tasks: data as Task[] }));
+  useDataRefresh('/goals/stats', undefined, data => useTaskStore.setState({ goalStats: data as ReturnType<typeof useTaskStore.getState>['goalStats'] }));
+  useDataRefresh('/goals/links', undefined, data => useTaskStore.setState({ entityLinks: data as ReturnType<typeof useTaskStore.getState>['entityLinks'] }));
 
   // Filter out edge removals from React Flow — edges are managed by server data via syncData.
   // Without this, pressing Delete/Backspace while the canvas is focused removes edges from

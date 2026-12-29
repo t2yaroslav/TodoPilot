@@ -1,4 +1,6 @@
 import { useEffect, useState, useRef, useCallback } from 'react';
+import axios from 'axios';
+import { useDataRefresh } from '@/lib/useDataRefresh';
 import { createPortal } from 'react-dom';
 import { Modal, Textarea, Select, Group, Button, Stack, Text, Box, Grid, UnstyledButton, Paper } from '@mantine/core';
 import { IconCalendar, IconRepeat, IconHash, IconAlignLeft } from '@tabler/icons-react';
@@ -27,7 +29,12 @@ interface Props {
 
 export function TaskEditModal({ task: rootTask, onClose, filterParams, sectionTitle, sectionIcon }: Props) {
   const [taskPath, setTaskPath] = useState<Task[]>([]);
-  const task = taskPath[taskPath.length - 1] ?? rootTask;
+  const selectedTask = taskPath[taskPath.length - 1] ?? rootTask;
+  const [refreshedTask, setRefreshedTask] = useState<Task | null>(null);
+  const task = refreshedTask?.id === selectedTask?.id ? refreshedTask : selectedTask;
+  const [conflict, setConflict] = useState<Task | null>(null);
+  const [deleted, setDeleted] = useState(false);
+  const conflictRef = useRef(false);
   const [subtasks, setSubtasks] = useState<Task[]>([]);
   const [subtasksLoading, setSubtasksLoading] = useState(false);
   const [subtasksError, setSubtasksError] = useState(false);
@@ -64,6 +71,30 @@ export function TaskEditModal({ task: rootTask, onClose, filterParams, sectionTi
   const [ctxMenu, setCtxMenu] = useState<{ x: number; y: number } | null>(null);
   const originalDescription = useRef('');
   const titleBlurTimeout = useRef<ReturnType<typeof setTimeout>>();
+  useDataRefresh<Task[]>(task ? '/tasks' : null, { parent_task_id: task?.id }, setSubtasks);
+  useDataRefresh<Task>(task ? `/tasks/${task.id}` : null, undefined, incoming => {
+    if (!task || incoming.updated_at === task.updated_at) return;
+    if ((title !== task.title && title !== incoming.title) || editingDescription) {
+      conflictRef.current = true;
+      clearTimeout(titleBlurTimeout.current);
+      setConflict(incoming);
+    } else {
+      setRefreshedTask(incoming);
+    }
+  }, error => {
+    if (axios.isAxiosError(error) && error.response?.status === 404) {
+      conflictRef.current = true;
+      clearTimeout(titleBlurTimeout.current);
+      setDeleted(true);
+    }
+  });
+  useEffect(() => {
+    conflictRef.current = false;
+    setConflict(null);
+    setDeleted(false);
+    setRefreshedTask(null);
+    return () => clearTimeout(titleBlurTimeout.current);
+  }, [selectedTask?.id]);
 
   const editor = useEditor({
     extensions: [
@@ -109,7 +140,7 @@ export function TaskEditModal({ task: rootTask, onClose, filterParams, sectionTi
   }, [task]);
 
   const autoSave = useCallback(async (field: string, value: unknown) => {
-    if (!task) return;
+    if (!task || conflictRef.current) return;
     await editTask(task.id, { [field]: value });
     fetchTasks(filterParams);
     refreshAllCounts();
@@ -159,7 +190,7 @@ export function TaskEditModal({ task: rootTask, onClose, filterParams, sectionTi
   };
 
   const handleDescriptionSave = async () => {
-    if (!task || !editor) return;
+    if (!task || !editor || conflictRef.current) return;
     const html = editor.getHTML();
     const isEmpty = !editor.getText().trim();
     const value = isEmpty ? null : html;
@@ -215,6 +246,16 @@ export function TaskEditModal({ task: rootTask, onClose, filterParams, sectionTi
         header: { borderBottom: '1px solid var(--mantine-color-default-border)', paddingBottom: 12 },
       }}
     >
+      {(conflict || deleted) && <Stack gap="xs" mt="sm">
+        <Text c="orange" size="sm">{deleted
+          ? 'Задача удалена на другой странице. Ваш текст сохранён в форме; скопируйте его перед закрытием.'
+          : 'Задача изменена на другой странице. Ваш ввод сохранён; загрузите изменения перед сохранением.'}</Text>
+        {conflict && !deleted && <Button size="xs" variant="light" onClick={() => {
+          conflictRef.current = false;
+          setRefreshedTask(conflict);
+          setConflict(null);
+        }}>Загрузить изменения и заменить ввод</Button>}
+      </Stack>}
       <Grid gutter="lg" pt="md">
         {/* Left: title + description */}
         <Grid.Col span={8}>

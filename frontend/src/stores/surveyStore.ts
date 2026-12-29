@@ -42,6 +42,8 @@ interface GenerationSnapshot {
 interface SurveyState {
   // Wizard state
   shouldShow: boolean;
+  statusSnapshot: string | null;
+  serverChanged: boolean;
   alreadyCompleted: boolean;
   wizardOpen: boolean;
   currentStep: number; // 1-5: 1=goal outcomes, 2=achievements, 3=difficulties, 4=improvements, 5=weekly goals
@@ -100,6 +102,8 @@ function depsKey(state: SurveyState, step: number): string {
 
 export const useSurveyStore = create<SurveyState>((set, get) => ({
   shouldShow: false,
+  statusSnapshot: null,
+  serverChanged: false,
   alreadyCompleted: false,
   wizardOpen: false,
   currentStep: 1,
@@ -119,6 +123,11 @@ export const useSurveyStore = create<SurveyState>((set, get) => ({
   checkStatus: async () => {
     try {
       const { data } = await getSurveyStatus();
+      set({ statusSnapshot: JSON.stringify(data) });
+      if (get().wizardOpen || get().achievements.length || get().difficulties.length || get().improvements.length || get().weeklyGoals.length) {
+        set({ shouldShow: data.should_show, alreadyCompleted: !!data.already_completed });
+        return;
+      }
       if (data.should_show) {
         const prevGoals: string[] = data.previous_week_goals || [];
         // Load draft data if available

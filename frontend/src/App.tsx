@@ -1,4 +1,6 @@
+import { useDataRefresh } from '@/lib/useDataRefresh';
 import { useEffect } from 'react';
+import { DataRefresh } from '@/components/DataRefresh';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { LoadingOverlay } from '@mantine/core';
 import { useAuthStore } from '@/stores/authStore';
@@ -29,12 +31,21 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
 function SurveyTrigger() {
   const { user } = useAuthStore();
   const { checkStatus } = useSurveyStore();
+  useDataRefresh<{ should_show: boolean; already_completed?: boolean }>(user ? '/survey/status' : null, undefined, data => {
+    const state = useSurveyStore.getState();
+    const snapshot = JSON.stringify(data);
+    useSurveyStore.setState({
+      shouldShow: data.should_show, alreadyCompleted: !!data.already_completed,
+      statusSnapshot: snapshot,
+      serverChanged: state.serverChanged || (state.wizardOpen && !!state.statusSnapshot && state.statusSnapshot !== snapshot),
+    });
+  });
 
   useEffect(() => {
     if (user) {
       checkStatus();
     }
-  }, [user]);
+  }, [user?.id]);
 
   return (
     <>
@@ -54,6 +65,7 @@ export default function App() {
 
   return (
     <BrowserRouter>
+      <DataRefresh />
       <Routes>
         <Route path="/" element={<LandingPage />} />
         <Route path="/login" element={<LoginPage />} />
@@ -61,7 +73,7 @@ export default function App() {
         <Route
           path="/*"
           element={
-            <ProtectedRoute>
+            <ProtectedRoute key={token}>
               <SurveyTrigger />
               <AppLayout>
                 <Routes>

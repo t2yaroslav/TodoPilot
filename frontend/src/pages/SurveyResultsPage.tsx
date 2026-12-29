@@ -1,3 +1,4 @@
+import { useDataRefresh } from '@/lib/useDataRefresh';
 import { useEffect } from 'react';
 import {
   Stack,
@@ -180,6 +181,7 @@ function SurveyCard({ survey }: { survey: SurveyResult }) {
 }
 
 export function SurveyResultsPage() {
+  useDataRefresh<SurveyResult[]>('/survey/results', undefined, results => useSurveyStore.setState({ results }));
   const { results, loading, fetchResults } = useSurveyStore();
 
   useEffect(() => {

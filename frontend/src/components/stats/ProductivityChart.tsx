@@ -1,3 +1,4 @@
+import { useDataRefresh } from '@/lib/useDataRefresh';
 import { useEffect, useState } from 'react';
 import { Paper, SegmentedControl, Text, Stack } from '@mantine/core';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
@@ -7,6 +8,13 @@ export function ProductivityChart() {
   const [data, setData] = useState<any[]>([]);
   const [period, setPeriod] = useState('7');
   const [projects, setProjects] = useState<Record<string, { title: string; color: string }>>({});
+  useDataRefresh<any[]>('/stats/productivity', { days: parseInt(period) }, setData);
+  useDataRefresh<any[]>('/projects', { include_deleted: true }, items => {
+    const next: Record<string, { title: string; color: string }> = {};
+    items.filter(p => !p.deleted_at).forEach(p => { next[p.id] = { title: p.title, color: p.color }; });
+    next.archived = { title: 'Завершённые', color: '#9ca3af' };
+    setProjects(next);
+  });
 
   useEffect(() => {
     const load = async () => {

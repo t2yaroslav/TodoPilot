@@ -1,3 +1,4 @@
+import { useDataRefresh } from '@/lib/useDataRefresh';
 import { useEffect, useState } from 'react';
 import { Stack, Text, Group, Box } from '@mantine/core';
 import { IconPlus } from '@tabler/icons-react';
@@ -16,6 +17,7 @@ interface Props {
 
 export function TaskList({ filterParams, showAddButton = true, defaultDueDate, sectionTitle, sectionIcon }: Props) {
   const { tasks, loading, fetchTasks } = useTaskStore();
+  useDataRefresh<Task[]>('/tasks', filterParams, data => useTaskStore.setState({ tasks: data }));
   const [adding, setAdding] = useState(false);
   const [editingTask, setEditingTask] = useState<Task | null>(null);
 
